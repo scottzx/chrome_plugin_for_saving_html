@@ -82,34 +82,78 @@ class AutoSaveBackground {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <title>保存的网页: ${this.escapeHtml(pageData.title)}</title>
     <style>
-        body {
-            font-family: Arial, 'Microsoft YaHei', sans-serif;
-            line-height: 1.6;
-            margin: 0;
-            padding: 20px;
-            background-color: #f5f5f5;
+        /* 重置样式 */
+        * {
+            box-sizing: border-box;
         }
+
+        html {
+            font-size: 16px;
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', Arial, sans-serif;
+            line-height: 1.7;
+            margin: 0;
+            padding: 0;
+            background-color: #fafafa;
+            color: #333;
+            min-height: 100vh;
+        }
+
+        /* 容器布局 */
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            min-height: 100vh;
+        }
+        /* 头部样式 */
         .header {
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             color: white;
-            padding: 30px;
-            border-radius: 10px;
-            margin-bottom: 20px;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            padding: 40px 30px;
+            text-align: center;
         }
+
+        .header h1 {
+            margin: 0;
+            font-size: 2rem;
+            font-weight: 600;
+            word-break: break-word;
+            line-height: 1.3;
+        }
+
+        .header p {
+            margin: 10px 0 0 0;
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        /* 主要内容区域 */
+        .main-content {
+            padding: 30px;
+        }
+
+        /* 元数据区域 */
         .metadata {
-            background: white;
-            padding: 20px;
+            background: #f8f9fa;
+            padding: 25px;
+            margin-bottom: 30px;
             border-radius: 8px;
-            margin-bottom: 20px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            border-left: 4px solid #667eea;
         }
         .metadata-item {
-            margin-bottom: 10px;
-            border-bottom: 1px solid #eee;
-            padding-bottom: 10px;
+            margin-bottom: 15px;
+            border-bottom: 1px solid #e9ecef;
+            padding-bottom: 15px;
+            display: flex;
+            align-items: flex-start;
+            gap: 15px;
         }
         .metadata-item:last-child {
             border-bottom: none;
@@ -117,151 +161,292 @@ class AutoSaveBackground {
             padding-bottom: 0;
         }
         .metadata-label {
-            font-weight: bold;
-            color: #333;
-            display: inline-block;
-            min-width: 120px;
+            font-weight: 600;
+            color: #495057;
+            min-width: 100px;
+            flex-shrink: 0;
+            margin-top: 2px;
         }
         .metadata-value {
-            color: #666;
+            color: #6c757d;
+            flex: 1;
+            word-break: break-word;
+            line-height: 1.5;
         }
+        .metadata-value a {
+            color: #667eea;
+            text-decoration: none;
+        }
+        .metadata-value a:hover {
+            text-decoration: underline;
+        }
+        /* 内容区域 */
         .content {
             background: white;
-            padding: 30px;
+            padding: 0;
+            margin-bottom: 30px;
+        }
+        .content .section-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #343a40;
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 3px solid #667eea;
+        }
+        .content-text {
+            padding: 25px;
+            background: white;
             border-radius: 8px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
             white-space: pre-wrap;
             word-wrap: break-word;
+            font-size: 1rem;
+            line-height: 1.8;
+            color: #495057;
+            border: 1px solid #e9ecef;
+            max-height: 600px;
+            overflow-y: auto;
         }
+
+        /* 图片和链接区域 */
         .images-section, .links-section {
-            background: white;
-            margin-top: 20px;
-            padding: 20px;
+            background: #f8f9fa;
+            margin-bottom: 30px;
+            padding: 25px;
             border-radius: 8px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            border: 1px solid #e9ecef;
         }
         .section-title {
-            font-size: 18px;
-            font-weight: bold;
-            color: #333;
-            margin-bottom: 15px;
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: #343a40;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
             border-bottom: 2px solid #667eea;
-            padding-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
         }
         .image-item, .link-item {
-            margin-bottom: 10px;
-            padding: 10px;
-            background: #f8f9fa;
-            border-radius: 4px;
+            margin-bottom: 15px;
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+            border: 1px solid #e9ecef;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .image-item:hover, .link-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        }
+        .image-item strong, .link-item strong {
+            display: block;
+            margin-bottom: 8px;
+            color: #343a40;
+            font-weight: 600;
+            word-break: break-word;
+        }
+        .image-item .image-url, .link-item .link-text {
+            font-size: 0.9rem;
+            color: #6c757d;
+            word-break: break-all;
+            line-height: 1.4;
         }
         .image-item img {
-            max-width: 200px;
-            max-height: 150px;
+            max-width: 100%;
+            height: auto;
             display: block;
-            margin-top: 8px;
-            border: 1px solid #ddd;
-            border-radius: 4px;
+            margin-top: 12px;
+            border-radius: 6px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
         }
         .link-item a {
             color: #667eea;
             text-decoration: none;
+            font-weight: 500;
         }
         .link-item a:hover {
             text-decoration: underline;
         }
+          /* 页脚样式 */
         .footer {
+            background: #343a40;
+            color: #6c757d;
             text-align: center;
-            margin-top: 30px;
-            padding: 20px;
-            color: #666;
-            font-size: 12px;
+            padding: 30px 20px;
+            margin-top: 40px;
         }
+        .footer p {
+            margin: 5px 0;
+            line-height: 1.6;
+        }
+        .footer a {
+            color: #adb5bd;
+            text-decoration: none;
+        }
+        .footer a:hover {
+            color: #fff;
+            text-decoration: underline;
+        }
+
+        /* 徽章样式 */
         .badge {
-            display: inline-block;
+            display: inline-flex;
+            align-items: center;
             background: #28a745;
             color: white;
-            padding: 4px 8px;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            margin-left: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .container {
+                max-width: 100%;
+            }
+
+            .header {
+                padding: 30px 20px;
+            }
+
+            .header h1 {
+                font-size: 1.5rem;
+            }
+
+            .main-content {
+                padding: 20px;
+            }
+
+            .metadata {
+                padding: 20px;
+            }
+
+            .metadata-item {
+                flex-direction: column;
+                gap: 5px;
+            }
+
+            .metadata-label {
+                min-width: auto;
+            }
+
+            .content-text {
+                padding: 20px;
+                font-size: 0.95rem;
+            }
+
+            .images-section, .links-section {
+                padding: 20px;
+            }
+
+            .footer {
+                padding: 25px 20px;
+            }
+        }
+
+        /* 滚动条样式 */
+        .content-text::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .content-text::-webkit-scrollbar-track {
+            background: #f1f3f4;
             border-radius: 4px;
-            font-size: 12px;
-            margin-left: 10px;
+        }
+
+        .content-text::-webkit-scrollbar-thumb {
+            background: #667eea;
+            border-radius: 4px;
+        }
+
+        .content-text::-webkit-scrollbar-thumb:hover {
+            background: #5a6fd8;
         }
     </style>
 </head>
 <body>
-    <div class="header">
-        <h1>${this.escapeHtml(pageData.title)}</h1>
-        <p>此页面由网页自动保存器保存</p>
-    </div>
+    <div class="container">
+        <div class="header">
+            <h1>${this.escapeHtml(pageData.title)}</h1>
+            <p>此页面由网页自动保存器保存</p>
+        </div>
 
-    <div class="metadata">
-        <h3 class="section-title">页面信息</h3>
-        <div class="metadata-item">
-            <span class="metadata-label">原始URL:</span>
-            <span class="metadata-value"><a href="${this.escapeHtml(pageData.url)}" target="_blank">${this.escapeHtml(pageData.url)}</a></span>
-        </div>
-        <div class="metadata-item">
-            <span class="metadata-label">域名:</span>
-            <span class="metadata-value">${this.escapeHtml(pageData.domain)}</span>
-        </div>
-        <div class="metadata-item">
-            <span class="metadata-label">保存时间:</span>
-            <span class="metadata-value">${new Date(pageData.timestamp).toLocaleString('zh-CN')}</span>
-        </div>
-        <div class="metadata-item">
-            <span class="metadata-label">阅读时长:</span>
-            <span class="metadata-value">${pageData.duration} 秒</span>
-        </div>
-        ${pageData.metadata.description ? `
-        <div class="metadata-item">
-            <span class="metadata-label">页面描述:</span>
-            <span class="metadata-value">${this.escapeHtml(pageData.metadata.description)}</span>
-        </div>` : ''}
-        ${pageData.metadata.author ? `
-        <div class="metadata-item">
-            <span class="metadata-label">作者:</span>
-            <span class="metadata-value">${this.escapeHtml(pageData.metadata.author)}</span>
-        </div>` : ''}
-        ${pageData.metadata.publishDate ? `
-        <div class="metadata-item">
-            <span class="metadata-label">发布时间:</span>
-            <span class="metadata-value">${this.escapeHtml(pageData.metadata.publishDate)}</span>
-        </div>` : ''}
-    </div>
-
-    <div class="content">
-        <h3 class="section-title">页面内容 <span class="badge">已提取</span></h3>
-        ${this.escapeHtml(pageData.content)}
-    </div>
-
-    ${pageData.images.length > 0 ? `
-    <div class="images-section">
-        <h3 class="section-title">页面图片 (${pageData.images.length} 个)</h3>
-        ${pageData.images.map(img => `
-            <div class="image-item">
-                <strong>${this.escapeHtml(img.alt || '无描述')}</strong>
-                <div style="font-size: 12px; color: #666; margin: 4px 0;">${this.escapeHtml(img.src)}</div>
-                ${img.src ? `<img src="${this.escapeHtml(img.src)}" alt="${this.escapeHtml(img.alt)}" onerror="this.style.display='none'">` : ''}
+        <div class="main-content">
+            <div class="metadata">
+                <div class="metadata-item">
+                    <span class="metadata-label">🔗 原始URL:</span>
+                    <span class="metadata-value"><a href="${this.escapeHtml(pageData.url)}" target="_blank">${this.escapeHtml(pageData.url)}</a></span>
+                </div>
+                <div class="metadata-item">
+                    <span class="metadata-label">🌐 域名:</span>
+                    <span class="metadata-value">${this.escapeHtml(pageData.domain)}</span>
+                </div>
+                <div class="metadata-item">
+                    <span class="metadata-label">⏰ 保存时间:</span>
+                    <span class="metadata-value">${new Date(pageData.timestamp).toLocaleString('zh-CN')}</span>
+                </div>
+                <div class="metadata-item">
+                    <span class="metadata-label">⏱️ 阅读时长:</span>
+                    <span class="metadata-value">${pageData.duration} 秒</span>
+                </div>
+                ${pageData.metadata.description ? `
+                <div class="metadata-item">
+                    <span class="metadata-label">📝 页面描述:</span>
+                    <span class="metadata-value">${this.escapeHtml(pageData.metadata.description)}</span>
+                </div>` : ''}
+                ${pageData.metadata.author ? `
+                <div class="metadata-item">
+                    <span class="metadata-label">👤 作者:</span>
+                    <span class="metadata-value">${this.escapeHtml(pageData.metadata.author)}</span>
+                </div>` : ''}
+                ${pageData.metadata.publishDate ? `
+                <div class="metadata-item">
+                    <span class="metadata-label">📅 发布时间:</span>
+                    <span class="metadata-value">${this.escapeHtml(pageData.metadata.publishDate)}</span>
+                </div>` : ''}
             </div>
-        `).join('')}
-    </div>` : ''}
+
+            <div class="content">
+                <h2 class="section-title">📄 页面内容 <span class="badge">已提取</span></h2>
+                <div class="content-text">${this.escapeHtml(pageData.content)}</div>
+            </div>
+
+  ${pageData.images.length > 0 ? `
+            <div class="images-section">
+                <h2 class="section-title">🖼️ 页面图片 (${pageData.images.length} 个)</h2>
+                ${pageData.images.map(img => `
+                    <div class="image-item">
+                        <strong>${this.escapeHtml(img.alt || '无描述')}</strong>
+                        <div class="image-url">${this.escapeHtml(img.src)}</div>
+                        ${img.src ? `<img src="${this.escapeHtml(img.src)}" alt="${this.escapeHtml(img.alt)}" onerror="this.style.display='none'">` : ''}
+                    </div>
+                `).join('')}
+            </div>` : ''}
 
     ${pageData.links.length > 0 ? `
-    <div class="links-section">
-        <h3 class="section-title">页面链接 (${pageData.links.length} 个)</h3>
-        ${pageData.links.map(link => `
-            <div class="link-item">
-                <a href="${this.escapeHtml(link.href)}" target="_blank">
-                    ${this.escapeHtml(link.text || link.href)}
-                </a>
-                ${link.text && link.text !== link.href ? `<div style="font-size: 12px; color: #666; margin-top: 4px;">${this.escapeHtml(link.href)}</div>` : ''}
-            </div>
-        `).join('')}
-    </div>` : ''}
+            <div class="links-section">
+                <h2 class="section-title">🔗 页面链接 (${pageData.links.length} 个)</h2>
+                ${pageData.links.map(link => `
+                    <div class="link-item">
+                        <strong><a href="${this.escapeHtml(link.href)}" target="_blank">
+                            ${this.escapeHtml(link.text || link.href)}
+                        </a></strong>
+                        <div class="link-text">${this.escapeHtml(link.href)}</div>
+                    </div>
+                `).join('')}
+            </div>` : ''}
+        </div>
 
-    <div class="footer">
-        <p>此页面由网页自动保存器自动保存<br>
-        保存时间: ${new Date(pageData.timestamp).toLocaleString('zh-CN')}<br>
-        原始URL: <a href="${this.escapeHtml(pageData.url)}" target="_blank">${this.escapeHtml(pageData.url)}</a></p>
+        <div class="footer">
+            <p><strong>🤖 此页面由网页自动保存器自动保存</strong></p>
+            <p>保存时间: ${new Date(pageData.timestamp).toLocaleString('zh-CN')}</p>
+            <p>原始URL: <a href="${this.escapeHtml(pageData.url)}" target="_blank">${this.escapeHtml(pageData.url)}</a></p>
+        </div>
     </div>
 </body>
 </html>`;
