@@ -1,0 +1,47 @@
+{
+  "manifest_version": 3,
+  "name": "网页自动保存器",
+  "version": "1.0.0",
+  "description": "自动保存阅读时间超过指定时长的网页为HTML文件",
+
+  "permissions": [
+    "activeTab",
+    "storage",
+    "downloads"
+  ],
+
+  "host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
+
+  "background": {
+    "service_worker": "background.js"
+  },
+
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "网页自动保存器",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+
+  "options_page": "popup.html"
+}

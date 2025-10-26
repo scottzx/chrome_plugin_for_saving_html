@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>生成Chrome插件图标</title>
+</head>
+<body>
+    <canvas id="canvas" width="128" height="128"></canvas>
+    <br>
+    <button onclick="generateIcon(16)">生成16x16</button>
+    <button onclick="generateIcon(48)">生成48x48</button>
+    <button onclick="generateIcon(128)">生成128x128</button>
+    <p><strong>使用说明：</strong></p>
+    <ol>
+        <li>点击按钮生成对应尺寸的图标</li>
+        <li>右键点击生成的图片，选择"图片另存为"</li>
+        <li>保存为对应尺寸的文件名（icon16.png, icon48.png, icon128.png）</li>
+    </ol>
+
+    <script>
+        function generateIcon(size) {
+            const canvas = document.getElementById('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+
+            // 创建渐变背景
+            const gradient = ctx.createLinearGradient(0, 0, size, size);
+            gradient.addColorStop(0, '#667eea');
+            gradient.addColorStop(1, '#764ba2');
+
+            // 绘制圆形背景
+            ctx.fillStyle = gradient;
+            ctx.beginPath();
+            ctx.arc(size/2, size/2, size*0.47, 0, 2 * Math.PI);
+            ctx.fill();
+
+            // 绘制文档
+            const docWidth = size * 0.53;
+            const docHeight = size * 0.69;
+            const docX = (size - docWidth) / 2;
+            const docY = size * 0.156;
+
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+            ctx.fillRect(docX, docY, docWidth, docHeight);
+
+            // 绘制时钟
+            const clockRadius = size * 0.125;
+            const clockX = size / 2;
+            const clockY = size * 0.547;
+
+            ctx.strokeStyle = '#667eea';
+            ctx.lineWidth = size * 0.023;
+            ctx.beginPath();
+            ctx.arc(clockX, clockY, clockRadius, 0, 2 * Math.PI);
+            ctx.stroke();
+
+            // 时钟指针
+            ctx.beginPath();
+            ctx.moveTo(clockX, clockY - clockRadius * 0.4);
+            ctx.lineTo(clockX, clockY);
+            ctx.moveTo(clockX, clockY);
+            ctx.lineTo(clockX + clockRadius * 0.5, clockY);
+            ctx.stroke();
+
+            // 下载箭头
+            const arrowY = size * 0.742;
+            ctx.strokeStyle = 'white';
+            ctx.lineWidth = size * 0.023;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(size * 0.39, arrowY);
+            ctx.lineTo(size * 0.5, size * 0.86);
+            ctx.lineTo(size * 0.61, arrowY);
+            ctx.stroke();
+
+            console.log(`Generated ${size}x${size} icon`);
+        }
+
+        // 默认生成128x128的图标
+        generateIcon(128);
+    </script>
+</body>
+</html>
