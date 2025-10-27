@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>生成图标</title>
+    <style>
+        body { font-family: Arial; padding: 20px; }
+        canvas { border: 1px solid #ccc; margin: 10px; }
+        button { padding: 10px 20px; margin: 5px; background: #4285f4; color: white; border: none; border-radius: 4px; cursor: pointer; }
+        button:hover { background: #1a73e8; }
+    </style>
+</head>
+<body>
+    <h1>图标生成器</h1>
+    <p>点击按钮下载对应尺寸的PNG图标：</p>
+
+    <div>
+        <canvas id="canvas16" width="16" height="16"></canvas>
+        <button onclick="downloadIcon(16)">下载 16x16</button>
+    </div>
+
+    <div>
+        <canvas id="canvas48" width="48" height="48"></canvas>
+        <button onclick="downloadIcon(48)">下载 48x48</button>
+    </div>
+
+    <div>
+        <canvas id="canvas128" width="128" height="128"></canvas>
+        <button onclick="downloadIcon(128)">下载 128x128</button>
+    </div>
+
+    <script>
+        function drawIcon(size) {
+            const canvas = document.getElementById('canvas' + size);
+            const ctx = canvas.getContext('2d');
+            const scale = size / 128;
+
+            // 背景
+            ctx.fillStyle = '#4285f4';
+            ctx.fillRect(0, 0, size, size);
+
+            // 白色文档背景
+            ctx.fillStyle = 'white';
+            ctx.fillRect(size * 0.2, size * 0.15, size * 0.6, size * 0.7);
+
+            // HTML符号
+            ctx.font = `bold ${size * 0.3}px monospace`;
+            ctx.fillStyle = '#4285f4';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('</>', size/2, size * 0.5);
+
+            // 保存箭头
+            ctx.strokeStyle = '#34a853';
+            ctx.lineWidth = size * 0.03;
+            ctx.beginPath();
+            ctx.moveTo(size * 0.45, size * 0.7);
+            ctx.lineTo(size/2, size * 0.8);
+            ctx.lineTo(size * 0.55, size * 0.7);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(size/2, size * 0.8);
+            ctx.lineTo(size/2, size * 0.6);
+            ctx.stroke();
+        }
+
+        function downloadIcon(size) {
+            const canvas = document.getElementById('canvas' + size);
+            const link = document.createElement('a');
+            link.download = `icon${size}.png`;
+            link.href = canvas.toDataURL();
+            link.click();
+        }
+
+        // 初始化绘制
+        drawIcon(16);
+        drawIcon(48);
+        drawIcon(128);
+    </script>
+</body>
+</html>

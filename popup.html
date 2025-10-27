@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HTML页面保存器</title>
+    <link rel="stylesheet" href="styles/popup.css">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <img src="icons/icon48.png" alt="HTML保存器" class="logo">
+            <h1>HTML页面保存器</h1>
+        </div>
+
+        <div class="main-content">
+            <div class="info-section">
+                <div class="page-info">
+                    <label>当前页面：</label>
+                    <span id="pageTitle" class="page-title">获取中...</span>
+                </div>
+                <div class="page-url">
+                    <label>页面地址：</label>
+                    <span id="pageUrl" class="page-url-text">获取中...</span>
+                </div>
+            </div>
+
+            <div class="options-section">
+                <div class="option-item">
+                    <input type="checkbox" id="saveImages" checked>
+                    <label for="saveImages">保存图片资源</label>
+                </div>
+                <div class="option-item">
+                    <input type="checkbox" id="saveCSS" checked>
+                    <label for="saveCSS">保存CSS样式</label>
+                </div>
+                <div class="option-item">
+                    <input type="checkbox" id="saveJS" checked>
+                    <label for="saveJS">保存JavaScript</label>
+                </div>
+            </div>
+
+            <div class="filename-section">
+                <label for="filename">文件名：</label>
+                <input type="text" id="filename" placeholder="页面标题" class="filename-input">
+                <span class="file-extension">.html</span>
+            </div>
+
+            <div class="action-section">
+                <button id="saveButton" class="save-button">
+                    <span class="button-icon">💾</span>
+                    保存页面
+                </button>
+            </div>
+
+            <div class="status-section" id="statusSection" style="display: none;">
+                <div class="status-message" id="statusMessage"></div>
+                <div class="progress-bar" id="progressBar" style="display: none;">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <div class="shortcuts">
+                <span>快捷键：</span>
+                <kbd>Ctrl+S</kbd>
+            </div>
+        </div>
+    </div>
+
+    <script src="popup.js"></script>
+</body>
+</html>
