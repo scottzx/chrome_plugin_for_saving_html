@@ -27,6 +27,13 @@
 
             <div class="options-section">
                 <div class="option-item">
+                    <label for="fileFormat">保存格式：</label>
+                    <select id="fileFormat" class="format-select">
+                        <option value="html">HTML格式</option>
+                        <option value="markdown">Markdown格式</option>
+                    </select>
+                </div>
+                <div class="option-item">
                     <input type="checkbox" id="saveImages" checked>
                     <label for="saveImages">保存图片资源</label>
                 </div>
@@ -104,6 +111,7 @@
     </div>
 
     <script src="utils/utils-loader.js"></script>
+    <script src="turndown.js"></script>
     <script src="popup.js"></script>
 </body>
 </html>

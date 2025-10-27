@@ -14,7 +14,8 @@ const DEFAULT_SETTINGS = {
     saveLocation: 'default',
     customPath: '',
     filenameFormat: 'domain_title_timestamp',
-    customFormat: ''
+    customFormat: '',
+    defaultFormat: 'html'
 };
 
 // DOM元素引用
@@ -46,6 +47,7 @@ function initializeElements() {
     // 文件位置选项
     elements.saveLocationRadios = document.querySelectorAll('input[name="saveLocation"]');
     elements.customPathSetting = document.getElementById('customPathSetting');
+    elements.defaultFormat = document.getElementById('defaultFormat');
     elements.customPath = document.getElementById('customPath');
     elements.browsePath = document.getElementById('browsePath');
 
@@ -167,6 +169,9 @@ function applySettingsToUI(settings) {
     elements.showNotifications.checked = settings.showNotifications;
     elements.askBeforeSave.checked = settings.askBeforeSave;
 
+    // 默认格式
+    elements.defaultFormat.value = settings.defaultFormat || 'html';
+
     // 文件位置
     elements.saveLocationRadios.forEach(radio => {
         radio.checked = radio.value === settings.saveLocation;
@@ -193,6 +198,9 @@ function getSettingsFromUI() {
         autoSave: elements.autoSave.checked,
         showNotifications: elements.showNotifications.checked,
         askBeforeSave: elements.askBeforeSave.checked,
+
+        // 默认格式
+        defaultFormat: elements.defaultFormat.value,
 
         // 文件位置
         saveLocation: document.querySelector('input[name="saveLocation"]:checked').value,

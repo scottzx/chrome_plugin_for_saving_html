@@ -15,6 +15,9 @@ document.addEventListener('DOMContentLoaded', function() {
     const checkPermsButton = document.getElementById('checkPerms');
     const permissionStatusElement = document.getElementById('permissionStatus');
 
+    // 新增：格式选择相关元素
+    const fileFormatSelect = document.getElementById('fileFormat');
+
     // 获取当前页面信息
     getCurrentPageInfo();
 
@@ -35,6 +38,12 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // 检查权限功能
     checkPermsButton.addEventListener('click', checkPermissionsManual);
+
+    // 格式选择变化事件
+    fileFormatSelect.addEventListener('change', function() {
+        // 重新生成文件名预览
+        getCurrentPageInfo();
+    });
 
     // 快捷键支持
     document.addEventListener('keydown', function(e) {
@@ -269,9 +278,31 @@ document.addEventListener('DOMContentLoaded', function() {
                 pageTitleElement.textContent = tab.title || '未知页面';
                 pageUrlElement.textContent = new URL(tab.url).hostname;
 
+                // 获取当前选择的格式
+                let selectedFormat = fileFormatSelect ? fileFormatSelect.value : 'html';
+
+                // 加载设置中的默认格式
+                try {
+                    const settings = await getPopupSettings();
+                    if (!fileFormatSelect || fileFormatSelect.value === 'html') {
+                        selectedFormat = settings.defaultFormat || 'html';
+                        if (fileFormatSelect) {
+                            fileFormatSelect.value = selectedFormat;
+                        }
+                    }
+                } catch (error) {
+                    console.warn('获取设置失败，使用默认格式:', error);
+                }
+
                 // 显示预览文件名
                 try {
-                    const previewFilename = await generateAutoFilename(tab.url, tab.title);
+                    let previewFilename;
+                    if (selectedFormat === 'markdown') {
+                        previewFilename = await window.HtmlSaverUtils.generateMarkdownFilename(tab.url, tab.title);
+                    } else {
+                        previewFilename = await generateAutoFilename(tab.url, tab.title);
+                    }
+
                     if (filenamePreviewElement) {
                         filenamePreviewElement.textContent = previewFilename;
                     }
@@ -336,66 +367,108 @@ document.addEventListener('DOMContentLoaded', function() {
                 throw new Error('无法保存Chrome内部页面');
             }
 
+            // 获取保存选项
+            let selectedFormat = fileFormatSelect ? fileFormatSelect.value : 'html';
+
+            // 如果用户没有手动选择格式，使用设置中的默认格式
+            if (fileFormatSelect && fileFormatSelect.value === 'html') {
+                try {
+                    const settings = await getPopupSettings();
+                    selectedFormat = settings.defaultFormat || 'html';
+                    fileFormatSelect.value = selectedFormat;
+                } catch (error) {
+                    console.warn('获取设置失败，使用默认HTML格式:', error);
+                }
+            }
+            const saveOptions = {
+                format: selectedFormat,
+                saveImages: document.getElementById('saveImages').checked,
+                saveCSS: document.getElementById('saveCSS').checked,
+                saveJS: document.getElementById('saveJS').checked
+            };
+
+            updateDebugInfo('保存格式', `选择格式: ${selectedFormat}`);
+
             // 确保content script已注入
             updateDebugInfo('注入脚本', '尝试注入content script');
             await ensureContentScriptInjected(tab.id);
             updateDebugInfo('脚本注入', 'Content script注入成功');
 
-            // 向内容脚本发送消息获取HTML
             let response;
-            try {
+            let content;
+
+            if (selectedFormat === 'markdown') {
+                // Markdown格式处理
+                if (!window.HtmlSaverUtils.isTurndownAvailable()) {
+                    throw new Error('Turndown库未加载，无法转换为Markdown格式');
+                }
+
+                updateDebugInfo('发送消息', '向content script发送getPageHTML请求（用于Markdown转换）');
+                response = await chrome.tabs.sendMessage(tab.id, {
+                    action: 'getPageHTML',
+                    options: saveOptions
+                });
+
+                if (!response || !response.success) {
+                    throw response?.error || new Error('获取页面内容失败');
+                }
+
+                updateDebugInfo('转换格式', '将HTML转换为Markdown');
+                content = window.HtmlSaverUtils.htmlToMarkdown(response.html);
+                updateDebugInfo('转换完成', `Markdown内容长度: ${content.length} 字符`);
+
+            } else {
+                // HTML格式处理
                 updateDebugInfo('发送消息', '向content script发送getPageHTML请求');
                 response = await chrome.tabs.sendMessage(tab.id, {
                     action: 'getPageHTML',
-                    options: {
-                        saveImages: document.getElementById('saveImages').checked,
-                        saveCSS: document.getElementById('saveCSS').checked,
-                        saveJS: document.getElementById('saveJS').checked
-                    }
+                    options: saveOptions
                 });
-                updateDebugInfo('收到响应', `成功获取HTML内容，长度: ${response?.html?.length || 0} 字符`);
-            } catch (messageError) {
-                updateDebugInfo('通信错误', `消息发送失败: ${messageError.message}`);
-                throw new Error(`无法与页面通信: ${messageError.message}。请刷新页面后重试，或检查是否为Chrome内部页面。`);
+
+                if (!response || !response.success) {
+                    throw response?.error || new Error('获取页面内容失败');
+                }
+
+                content = response.html;
+                updateDebugInfo('收到响应', `HTML内容长度: ${content.length} 字符`);
             }
 
             showProgress(60);
 
-            if (!response) {
-                updateDebugInfo('响应错误', '收到空响应');
-                throw new Error('页面未响应，请刷新页面后重试');
+            // 生成文件名
+            let filename;
+            if (selectedFormat === 'markdown') {
+                filename = await window.HtmlSaverUtils.generateMarkdownFilename(tab.url, response.title);
+            } else {
+                filename = await generateAutoFilename(tab.url, response.title);
             }
-
-            if (!response.success) {
-                updateDebugInfo('处理错误', `Content script处理失败: ${response.error}`);
-                throw response.error || new Error('获取页面内容失败');
-            }
-
-            // 生成自动文件名
-            const filename = await generateAutoFilename(tab.url, response.title);
             updateDebugInfo('生成文件名', `文件名: ${filename}`);
 
-            // 检查HTML内容大小
-            if (response.html.length > 50 * 1024 * 1024) { // 50MB限制
-                updateDebugInfo('大小警告', `HTML内容过大: ${response.html.length} 字符`);
+            // 检查内容大小
+            if (content.length > 50 * 1024 * 1024) { // 50MB限制
+                updateDebugInfo('大小警告', `内容过大: ${content.length} 字符`);
                 throw new Error('页面内容过大，无法保存。请尝试保存较小的页面。');
             }
 
             updateDebugInfo('开始下载', '准备调用Chrome下载API');
 
+            // 确定MIME类型
+            const mimeType = selectedFormat === 'markdown' ? 'text/markdown' : 'text/html';
+
             // 使用改进的下载方法
-            const success = await performDownload(filename, response.html);
+            const success = await performDownloadWithMimeType(filename, content, mimeType);
 
             if (success) {
                 showProgress(100);
+                const formatName = selectedFormat === 'markdown' ? 'Markdown' : 'HTML';
                 // 获取实际保存的文件路径
                 const savedPath = await getDownloadedFilePath();
                 if (savedPath) {
-                    showStatus(`✅ 页面已保存到下载文件夹：${savedPath}`, 'success');
+                    showStatus(`✅ 页面已保存为${formatName}格式：${savedPath}`, 'success');
                     updateDebugInfo('保存完成', `文件路径: ${savedPath}`);
                 } else {
-                    showStatus('✅ 页面已保存到下载文件夹', 'success');
-                    updateDebugInfo('保存完成', '文件已成功保存到下载位置');
+                    showStatus(`✅ 页面已保存为${formatName}格式`, 'success');
+                    updateDebugInfo('保存完成', `${formatName}文件已成功保存到下载位置`);
                 }
             } else {
                 showProgress(0);
@@ -536,12 +609,23 @@ document.addEventListener('DOMContentLoaded', function() {
      * 执行下载操作
      */
     async function performDownload(filename, htmlContent) {
+        return await performDownloadWithMimeType(filename, htmlContent, 'text/html');
+    }
+
+    /**
+     * 执行带MIME类型的下载操作
+     * @param {string} filename - 文件名
+     * @param {string} content - 内容
+     * @param {string} mimeType - MIME类型
+     * @returns {Promise<boolean>} 下载是否成功
+     */
+    async function performDownloadWithMimeType(filename, content, mimeType) {
         updateDebugInfo('下载方法', '🚀 尝试方法1: 直接下载（推荐）');
 
         try {
             // 方法1: 直接下载（优先，不显示对话框）
             const downloadId = await chrome.downloads.download({
-                url: 'data:text/html;charset=utf-8,' + encodeURIComponent(htmlContent),
+                url: `data:${mimeType};charset=utf-8,` + encodeURIComponent(content),
                 filename: filename,
                 saveAs: false
             });
@@ -565,7 +649,7 @@ document.addEventListener('DOMContentLoaded', function() {
             try {
                 // 方法2: 标准下载API（显示保存对话框）
                 const downloadId2 = await chrome.downloads.download({
-                    url: 'data:text/html;charset=utf-8,' + encodeURIComponent(htmlContent),
+                    url: `data:${mimeType};charset=utf-8,` + encodeURIComponent(content),
                     filename: filename,
                     saveAs: true
                 });
@@ -586,7 +670,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 updateDebugInfo('方法2失败', `标准下载失败: ${error2.message}`);
 
                 // 提供备用方案
-                return await offerBackupOptions(filename, htmlContent, error.message);
+                return await offerBackupOptions(filename, content, error.message, mimeType);
             }
         }
     }
@@ -602,16 +686,18 @@ document.addEventListener('DOMContentLoaded', function() {
     /**
      * 提供备用下载选项
      */
-    async function offerBackupOptions(filename, htmlContent, originalError) {
+    async function offerBackupOptions(filename, content, originalError, mimeType = 'text/html') {
         updateDebugInfo('备用方案', '提供备用下载方式');
 
         // 添加剪贴板复制功能
-        addClipboardButton(htmlContent);
+        const clipboardFormat = mimeType === 'text/markdown' ? 'markdown' : 'html';
+        addClipboardButton(content, clipboardFormat);
 
         // 显示手动下载链接
-        addManualDownloadLink(filename, htmlContent);
+        addManualDownloadLink(filename, content, mimeType);
 
-        throw new Error(`下载失败: ${originalError}。请使用下方的备用选项。`);
+        const formatName = mimeType === 'text/markdown' ? 'Markdown' : 'HTML';
+        throw new Error(`下载失败: ${originalError}。请使用下方的备用${formatName}选项。`);
     }
 
     /**
@@ -641,15 +727,16 @@ document.addEventListener('DOMContentLoaded', function() {
     /**
      * 添加剪贴板复制按钮
      */
-    function addClipboardButton(htmlContent) {
+    function addClipboardButton(content, format = 'html') {
         const button = document.createElement('button');
-        button.textContent = '📋 复制HTML到剪贴板';
+        const formatName = format === 'markdown' ? 'Markdown' : 'HTML';
+        button.textContent = `📋 复制${formatName}到剪贴板`;
         button.style.cssText = 'background: #28a745; color: white; border: none; padding: 8px 16px; border-radius: 4px; margin: 5px; cursor: pointer;';
         button.onclick = async () => {
             try {
-                await navigator.clipboard.writeText(htmlContent);
-                updateDebugInfo('剪贴板', 'HTML内容已复制到剪贴板');
-                button.textContent = '✅ 已复制到剪贴板';
+                await navigator.clipboard.writeText(content);
+                updateDebugInfo('剪贴板', `${formatName}内容已复制到剪贴板`);
+                button.textContent = `✅ ${formatName}已复制到剪贴板`;
             } catch (error) {
                 updateDebugInfo('剪贴板失败', error.message);
             }
@@ -664,12 +751,13 @@ document.addEventListener('DOMContentLoaded', function() {
     /**
      * 添加手动下载链接
      */
-    function addManualDownloadLink(filename, htmlContent) {
-        const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+    function addManualDownloadLink(filename, content, mimeType = 'text/html') {
+        const blob = new Blob([content], { type: `${mimeType};charset=utf-8` });
         const url = URL.createObjectURL(blob);
 
         const link = document.createElement('a');
-        link.textContent = '⬇️ 手动下载文件';
+        const formatName = mimeType === 'text/markdown' ? 'Markdown' : 'HTML';
+        link.textContent = `⬇️ 手动下载${formatName}文件`;
         link.href = url;
         link.download = filename;
         link.style.cssText = 'display: inline-block; background: #007bff; color: white; text-decoration: none; padding: 8px 16px; border-radius: 4px; margin: 5px; cursor: pointer;';

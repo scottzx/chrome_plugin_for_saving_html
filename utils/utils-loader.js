@@ -612,4 +612,312 @@ if (typeof document !== 'undefined') {
     };
 }
 
-console.log('HTML Saver Utils loaded');
+// Markdown转换工具函数（在content script和popup环境中可用）
+if (typeof document !== 'undefined') {
+    /**
+     * 检查Turndown是否可用
+     */
+    window.HtmlSaverUtils.isTurndownAvailable = function() {
+        return typeof TurndownService !== 'undefined';
+    };
+
+    /**
+     * 将HTML转换为Markdown
+     * @param {string} html - HTML内容
+     * @param {Object} options - 转换选项
+     * @returns {string} Markdown内容
+     */
+    window.HtmlSaverUtils.htmlToMarkdown = function(html, options = {}) {
+        if (!this.isTurndownAvailable()) {
+            throw new Error('Turndown库未加载，无法转换为Markdown格式');
+        }
+
+        const turndownOptions = {
+            headingStyle: 'atx',          // 使用 # 标题样式
+            hr: '---',                    // 分隔线样式
+            bulletListMarker: '-',        // 无序列表标记
+            codeBlockStyle: 'fenced',    // 代码块使用围栏样式
+            fence: '```',                 // 代码块围栏
+            emDelimiter: '*',             // 斜体分隔符
+            strongDelimiter: '**',        // 粗体分隔符
+            linkStyle: 'inlined',         // 链接样式
+            linkReferenceStyle: 'full',   // 链接引用样式
+            preformattedCode: false,      // 预格式化代码
+            ...options
+        };
+
+        const turndownService = new TurndownService(turndownOptions);
+
+        // 添加自定义规则
+        this.addTurndownRules(turndownService);
+
+        return turndownService.turndown(html);
+    };
+
+    /**
+     * 添加自定义Turndown规则
+     * @param {TurndownService} turndownService - Turndown实例
+     */
+    window.HtmlSaverUtils.addTurndownRules = function(turndownService) {
+        // 保留图片链接
+        turndownService.addRule('images', {
+            filter: function (node) {
+                return node.nodeName === 'IMG';
+            },
+            replacement: function (content, node) {
+                const alt = node.getAttribute('alt') || '';
+                const src = node.getAttribute('src') || '';
+                const title = node.getAttribute('title') || '';
+
+                if (!src) return alt;
+
+                if (title) {
+                    return `![${alt}](${src} "${title}")`;
+                } else {
+                    return `![${alt}](${src})`;
+                }
+            }
+        });
+
+        // 处理链接
+        turndownService.addRule('links', {
+            filter: function (node) {
+                return node.nodeName === 'A' && node.getAttribute('href');
+            },
+            replacement: function (content, node) {
+                const href = node.getAttribute('href');
+                const title = node.getAttribute('title') || '';
+
+                if (!href) return content;
+
+                if (title) {
+                    return `[${content}](${href} "${title}")`;
+                } else {
+                    return `[${content}](${href})`;
+                }
+            }
+        });
+
+        // 处理代码块
+        turndownService.addRule('code', {
+            filter: function (node) {
+                return node.nodeName === 'CODE' && node.parentNode.nodeName !== 'PRE';
+            },
+            replacement: function (content) {
+                return '`' + content + '`';
+            }
+        });
+
+        // 处理表格
+        turndownService.addRule('table', {
+            filter: function (node) {
+                return node.nodeName === 'TABLE';
+            },
+            replacement: function (content, node) {
+                // 确保表格内容不为空
+                if (!content.trim()) return '';
+                return '\n\n' + content + '\n';
+            }
+        });
+    };
+
+    /**
+     * 处理页面内容并转换为指定格式
+     * @param {Object} options - 处理选项
+     * @returns {string} 处理后的内容
+     */
+    window.HtmlSaverUtils.processPageContent = function(options = {}) {
+        const {
+            format = 'html',         // 'html' 或 'markdown'
+            saveImages = true,
+            saveCSS = true,
+            saveJS = true
+        } = options;
+
+        if (format === 'markdown') {
+            return this.processPageToMarkdown(options);
+        } else {
+            return this.processPageHTML(options);
+        }
+    };
+
+    /**
+     * 处理页面为Markdown格式
+     * @param {Object} options - 处理选项
+     * @returns {string} Markdown内容
+     */
+    window.HtmlSaverUtils.processPageToMarkdown = function(options = {}) {
+        const {
+            saveImages = true,
+            saveCSS = true,
+            saveJS = true
+        } = options;
+
+        // 克隆文档以避免修改原始DOM
+        const docClone = document.cloneNode(true);
+
+        // 预处理文档
+        this.preprocessDocumentForMarkdown(docClone, { saveImages, saveCSS, saveJS });
+
+        // 获取主要内容区域
+        const mainContent = this.extractMainContent(docClone);
+
+        // 转换为Markdown
+        const markdown = this.htmlToMarkdown(mainContent);
+
+        // 添加Markdown元数据头部
+        const markdownWithMetadata = this.addMarkdownMetadata(markdown);
+
+        return markdownWithMetadata;
+    };
+
+    /**
+     * 预处理文档以便更好地转换为Markdown
+     * @param {Document} doc - 文档对象
+     * @param {Object} options - 处理选项
+     */
+    window.HtmlSaverUtils.preprocessDocumentForMarkdown = function(doc, options) {
+        const { saveImages, saveCSS, saveJS } = options;
+
+        // 移除不需要的元素
+        const elementsToRemove = [
+            'script', 'style', 'noscript', 'iframe', 'embed', 'object',
+            'nav', 'footer', 'aside', '.sidebar', '.navigation', '.menu'
+        ];
+
+        elementsToRemove.forEach(selector => {
+            const elements = doc.querySelectorAll(selector);
+            elements.forEach(el => el.remove());
+        });
+
+        // 处理图片
+        if (saveImages) {
+            const images = doc.querySelectorAll('img');
+            images.forEach(img => {
+                const src = img.getAttribute('src');
+                if (src && !src.startsWith('data:')) {
+                    img.setAttribute('src', this.toAbsoluteURL(src));
+                }
+            });
+        } else {
+            const images = doc.querySelectorAll('img');
+            images.forEach(img => {
+                const alt = img.getAttribute('alt') || '[图片]';
+                img.replaceWith(doc.createTextNode(` ${alt} `));
+            });
+        }
+
+        // 添加缺失的alt属性
+        const imagesWithoutAlt = doc.querySelectorAll('img:not([alt])');
+        imagesWithoutAlt.forEach(img => {
+            const src = img.getAttribute('src') || '';
+            img.setAttribute('alt', `图片: ${src.split('/').pop()}`);
+        });
+    };
+
+    /**
+     * 提取主要内容
+     * @param {Document} doc - 文档对象
+     * @returns {string} 主要内容的HTML
+     */
+    window.HtmlSaverUtils.extractMainContent = function(doc) {
+        // 尝试找到主要内容区域
+        const contentSelectors = [
+            'main', 'article', '[role="main"]', '.content', '.main-content',
+            '.post-content', '.entry-content', '.article-body', '#content'
+        ];
+
+        let mainElement = null;
+        for (const selector of contentSelectors) {
+            const element = doc.querySelector(selector);
+            if (element && element.textContent.trim().length > 500) {
+                mainElement = element;
+                break;
+            }
+        }
+
+        // 如果没找到主要内容区域，使用body
+        if (!mainElement) {
+            mainElement = doc.querySelector('body') || doc.body;
+        }
+
+        return mainElement ? mainElement.innerHTML : '';
+    };
+
+    /**
+     * 为Markdown添加元数据头部
+     * @param {string} markdown - Markdown内容
+     * @returns {string} 带元数据的Markdown
+     */
+    window.HtmlSaverUtils.addMarkdownMetadata = function(markdown) {
+        const metadata = [
+            '---',
+            `title: ${document.title}`,
+            `url: ${window.location.href}`,
+            `saved: ${new Date().toISOString()}`,
+            `saver: HTML页面保存器`,
+            '---',
+            ''
+        ];
+
+        return metadata.join('\n') + markdown;
+    };
+
+    /**
+     * 生成Markdown文件名
+     * @param {string} url - 页面URL
+     * @param {string} title - 页面标题
+     * @param {Object} settings - 设置对象
+     * @returns {Promise<string>} Markdown文件名
+     */
+    window.HtmlSaverUtils.generateMarkdownFilename = async function(url, title, settings = null) {
+        // 如果没有传入设置，获取当前设置
+        if (!settings) {
+            settings = await this.getSettings();
+        }
+
+        const domain = this.extractDomain(url);
+        const cleanTitle = this.cleanFilename(title);
+        const timestamp = this.generateTimestamp();
+
+        let filename;
+
+        // 根据设置选择文件名格式
+        switch (settings.filenameFormat || 'domain_title_timestamp') {
+            case 'title_timestamp':
+                filename = cleanTitle ? `${cleanTitle}_${timestamp}.md` : `${domain}_${timestamp}.md`;
+                break;
+
+            case 'domain_timestamp':
+                filename = `${domain}_${timestamp}.md`;
+                break;
+
+            case 'title_only':
+                filename = cleanTitle ? `${cleanTitle}.md` : `${domain}.md`;
+                break;
+
+            case 'custom':
+                filename = this.generateCustomFilename(settings.customFormat, {
+                    domain,
+                    title: cleanTitle,
+                    timestamp,
+                    date: this.generateDate(),
+                    time: this.generateTime()
+                }).replace(/\.html$/, '.md');
+                break;
+
+            case 'domain_title_timestamp':
+            default:
+                filename = cleanTitle ? `${domain}_${cleanTitle}_${timestamp}.md` : `${domain}_${timestamp}.md`;
+                break;
+        }
+
+        // 构建完整的文件路径（包含时间目录结构）
+        const rootPath = settings.saveLocation === 'custom' ? settings.customPath : '';
+        filename = this.buildFullFilePath(rootPath, filename);
+
+        return filename;
+    };
+}
+
+console.log('HTML Saver Utils loaded (with Markdown support)');
