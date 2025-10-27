@@ -1,5 +1,6 @@
 document.addEventListener('DOMContentLoaded', function() {
     const saveButton = document.getElementById('saveButton');
+    const settingsButton = document.getElementById('settingsButton');
     const pageTitleElement = document.getElementById('pageTitle');
     const pageUrlElement = document.getElementById('pageUrl');
     const filenamePreviewElement = document.getElementById('filenamePreview');
@@ -20,6 +21,9 @@ document.addEventListener('DOMContentLoaded', function() {
     // 保存按钮点击事件
     saveButton.addEventListener('click', saveCurrentPage);
 
+    // 设置按钮点击事件
+    settingsButton.addEventListener('click', openSettings);
+
     // 调试模式切换
     toggleDebugButton.addEventListener('click', toggleDebugMode);
 
@@ -39,6 +43,22 @@ document.addEventListener('DOMContentLoaded', function() {
             saveCurrentPage();
         }
     });
+
+    /**
+     * 打开设置页面
+     */
+    async function openSettings() {
+        try {
+            // 在新标签页中打开设置页面
+            const settingsUrl = chrome.runtime.getURL('options.html');
+            await chrome.tabs.create({ url: settingsUrl });
+            // 关闭popup
+            window.close();
+        } catch (error) {
+            console.error('打开设置页面失败:', error);
+            showStatus('打开设置页面失败', 'error');
+        }
+    }
 
     /**
      * 切换调试模式
@@ -250,9 +270,16 @@ document.addEventListener('DOMContentLoaded', function() {
                 pageUrlElement.textContent = new URL(tab.url).hostname;
 
                 // 显示预览文件名
-                const previewFilename = generateAutoFilename(tab.url, tab.title);
-                if (filenamePreviewElement) {
-                    filenamePreviewElement.textContent = previewFilename;
+                try {
+                    const previewFilename = await generateAutoFilename(tab.url, tab.title);
+                    if (filenamePreviewElement) {
+                        filenamePreviewElement.textContent = previewFilename;
+                    }
+                } catch (error) {
+                    console.error('生成预览文件名失败:', error);
+                    if (filenamePreviewElement) {
+                        filenamePreviewElement.textContent = '生成文件名失败';
+                    }
                 }
             }
         } catch (error) {
@@ -345,7 +372,7 @@ document.addEventListener('DOMContentLoaded', function() {
             }
 
             // 生成自动文件名
-            const filename = generateAutoFilename(tab.url, response.title);
+            const filename = await generateAutoFilename(tab.url, response.title);
             updateDebugInfo('生成文件名', `文件名: ${filename}`);
 
             // 检查HTML内容大小
@@ -507,39 +534,164 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     /**
-     * 生成自动文件名
+     * 生成自动文件名（带设置支持）
      */
-    function generateAutoFilename(url, title) {
-        const domain = extractDomain(url);
-        const cleanTitle = cleanFilename(title);
-        const timestamp = generateTimestamp();
-
-        // 如果标题为空，只使用域名和时间戳
-        if (!cleanTitle) {
-            return `${domain}_${timestamp}.html`;
-        }
-
-        // 限制文件名总长度
-        const maxLength = 60; // 总长度限制
-        let finalFilename = `${domain}_${cleanTitle}_${timestamp}.html`;
-
-        if (finalFilename.length > maxLength) {
-            // 计算各部分的最大长度
-            const timestampLength = 17; // "20241027_143025" = 15字符 + .html = 17字符
-            const domainLength = Math.min(domain.length, 15); // 域名最多15字符
-            const titleMaxLength = maxLength - domainLength - timestampLength - 2; // 减去两个下划线
-
-            if (titleMaxLength > 5) {
-                const truncatedTitle = cleanTitle.substring(0, titleMaxLength);
-                finalFilename = `${domain}_${truncatedTitle}_${timestamp}.html`;
-            } else {
-                // 如果连标题部分都太短，只使用域名和时间戳
-                finalFilename = `${domain}_${timestamp}.html`;
+    async function generateAutoFilename(url, title, settings = null) {
+        // 如果没有传入设置，获取当前设置
+        if (!settings) {
+            try {
+                settings = await getPopupSettings();
+            } catch (error) {
+                console.error('获取设置失败:', error);
+                // 使用默认设置
+                settings = {
+                    saveLocation: 'default',
+                    customPath: '',
+                    filenameFormat: 'domain_title_timestamp',
+                    customFormat: ''
+                };
             }
         }
 
-        updateDebugInfo('文件名优化', `原始长度: ${finalFilename.length} 字符`);
-        return finalFilename;
+        const domain = extractDomain(url);
+        const cleanTitle = cleanFilename(title);
+        const timestamp = generateTimestamp();
+        const date = generateDate();
+        const time = generateTime();
+
+        let filename;
+
+        // 根据设置选择文件名格式
+        switch (settings.filenameFormat || 'domain_title_timestamp') {
+            case 'title_timestamp':
+                filename = cleanTitle ? `${cleanTitle}_${timestamp}.html` : `${domain}_${timestamp}.html`;
+                break;
+
+            case 'domain_timestamp':
+                filename = `${domain}_${timestamp}.html`;
+                break;
+
+            case 'title_only':
+                filename = cleanTitle ? `${cleanTitle}.html` : `${domain}.html`;
+                break;
+
+            case 'custom':
+                filename = generateCustomFilename(settings.customFormat, {
+                    domain,
+                    title: cleanTitle,
+                    timestamp,
+                    date,
+                    time
+                });
+                break;
+
+            case 'domain_title_timestamp':
+            default:
+                filename = cleanTitle ? `${domain}_${cleanTitle}_${timestamp}.html` : `${domain}_${timestamp}.html`;
+                break;
+        }
+
+        // 如果设置了自定义路径，添加路径前缀
+        if (settings.saveLocation === 'custom' && settings.customPath) {
+            const cleanPath = sanitizePath(settings.customPath);
+            filename = cleanPath ? `${cleanPath}/${filename}` : filename;
+        }
+
+        // 限制文件名总长度（仅文件名部分，不包括路径）
+        const maxLength = 60;
+        const pathParts = filename.split('/');
+        const filePart = pathParts[pathParts.length - 1];
+
+        if (filePart.length > maxLength) {
+            // 截断文件名但保留扩展名
+            const extension = '.html';
+            const nameWithoutExt = filePart.slice(0, -extension.length);
+            const truncatedName = nameWithoutExt.substring(0, maxLength - extension.length);
+            pathParts[pathParts.length - 1] = truncatedName + extension;
+            filename = pathParts.join('/');
+        }
+
+        updateDebugInfo('文件名生成', `最终文件名: ${filename}`);
+        return filename;
+    }
+
+    /**
+     * 获取popup设置
+     */
+    async function getPopupSettings() {
+        return new Promise((resolve, reject) => {
+            chrome.storage.local.get(['settings'], (result) => {
+                if (chrome.runtime.lastError) {
+                    reject(new Error(chrome.runtime.lastError.message));
+                } else {
+                    resolve(result.settings || {
+                        saveLocation: 'default',
+                        customPath: '',
+                        filenameFormat: 'domain_title_timestamp',
+                        customFormat: ''
+                    });
+                }
+            });
+        });
+    }
+
+    /**
+     * 生成自定义文件名
+     */
+    function generateCustomFilename(format, variables) {
+        let filename = format;
+
+        // 替换变量
+        Object.entries(variables).forEach(([key, value]) => {
+            const placeholder = `{${key}}`;
+            filename = filename.replace(new RegExp(placeholder, 'g'), value || '');
+        });
+
+        // 清理文件名
+        filename = sanitizeFilename(filename);
+
+        // 确保有.html扩展名
+        if (!filename.toLowerCase().endsWith('.html')) {
+            filename += '.html';
+        }
+
+        return filename;
+    }
+
+    /**
+     * 生成日期字符串
+     */
+    function generateDate() {
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const day = String(now.getDate()).padStart(2, '0');
+        return `${year}${month}${day}`;
+    }
+
+    /**
+     * 生成时间字符串
+     */
+    function generateTime() {
+        const now = new Date();
+        const hours = String(now.getHours()).padStart(2, '0');
+        const minutes = String(now.getMinutes()).padStart(2, '0');
+        const seconds = String(now.getSeconds()).padStart(2, '0');
+        return `${hours}${minutes}${seconds}`;
+    }
+
+    /**
+     * 清理路径
+     */
+    function sanitizePath(path) {
+        if (!path) return '';
+
+        return path
+            .replace(/[<>:"|?*]/g, '_')
+            .replace(/\\/g, '/')
+            .replace(/\/+/g, '/')
+            .replace(/^\/+|\/+$/g, '')
+            .trim();
     }
 
     /**

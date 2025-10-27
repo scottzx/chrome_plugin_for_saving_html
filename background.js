@@ -32,7 +32,11 @@ chrome.runtime.onInstalled.addListener((details) => {
                     saveJS: true,
                     autoSave: false,
                     showNotifications: true,
-                    defaultFilename: 'title'
+                    askBeforeSave: true,
+                    saveLocation: 'default',
+                    customPath: '',
+                    filenameFormat: 'domain_title_timestamp',
+                    customFormat: ''
                 };
 
                 chrome.storage.local.set({ settings: defaultSettings }, () => {
@@ -147,8 +151,9 @@ async function savePageFromContextMenu(tab) {
             throw new Error('页面内容过大，无法保存');
         }
 
-        // 生成自动文件名
-        const fullFilename = generateAutoFilename(response.url, response.title);
+        // 生成自动文件名（使用设置）
+        const settings = await getSettings();
+        const fullFilename = await generateAutoFilename(response.url, response.title, settings);
         console.log('生成文件名:', fullFilename);
 
         // 下载文件
@@ -156,7 +161,7 @@ async function savePageFromContextMenu(tab) {
         const downloadId = await chrome.downloads.download({
             url: 'data:text/html;charset=utf-8,' + encodeURIComponent(response.html),
             filename: fullFilename,
-            saveAs: true
+            saveAs: settings.askBeforeSave !== false // 默认显示保存对话框
         });
 
         console.log('下载ID:', downloadId);
@@ -293,7 +298,11 @@ async function getSettings() {
                     saveJS: true,
                     autoSave: false,
                     showNotifications: true,
-                    defaultFilename: 'title'
+                    askBeforeSave: true,
+                    saveLocation: 'default',
+                    customPath: '',
+                    filenameFormat: 'domain_title_timestamp',
+                    customFormat: ''
                 });
             }
         });
@@ -412,19 +421,118 @@ function generateTimestamp() {
 }
 
 /**
- * 生成自动文件名
+ * 生成自动文件名（带设置支持）
  */
-function generateAutoFilename(url, title) {
+async function generateAutoFilename(url, title, settings = null) {
+    // 如果没有传入设置，获取当前设置
+    if (!settings) {
+        settings = await getSettings();
+    }
+
     const domain = extractDomain(url);
     const cleanTitle = cleanFilename(title);
     const timestamp = generateTimestamp();
+    const date = generateDate();
+    const time = generateTime();
 
-    // 如果标题为空，只使用域名和时间戳
-    if (!cleanTitle) {
-        return `${domain}_${timestamp}.html`;
+    let filename;
+
+    // 根据设置选择文件名格式
+    switch (settings.filenameFormat || 'domain_title_timestamp') {
+        case 'title_timestamp':
+            filename = cleanTitle ? `${cleanTitle}_${timestamp}.html` : `${domain}_${timestamp}.html`;
+            break;
+
+        case 'domain_timestamp':
+            filename = `${domain}_${timestamp}.html`;
+            break;
+
+        case 'title_only':
+            filename = cleanTitle ? `${cleanTitle}.html` : `${domain}.html`;
+            break;
+
+        case 'custom':
+            filename = generateCustomFilename(settings.customFormat, {
+                domain,
+                title: cleanTitle,
+                timestamp,
+                date,
+                time
+            });
+            break;
+
+        case 'domain_title_timestamp':
+        default:
+            filename = cleanTitle ? `${domain}_${cleanTitle}_${timestamp}.html` : `${domain}_${timestamp}.html`;
+            break;
     }
 
-    return `${domain}_${cleanTitle}_${timestamp}.html`;
+    // 如果设置了自定义路径，添加路径前缀
+    if (settings.saveLocation === 'custom' && settings.customPath) {
+        const cleanPath = sanitizePath(settings.customPath);
+        filename = cleanPath ? `${cleanPath}/${filename}` : filename;
+    }
+
+    return filename;
+}
+
+/**
+ * 生成自定义文件名
+ */
+function generateCustomFilename(format, variables) {
+    let filename = format;
+
+    // 替换变量
+    Object.entries(variables).forEach(([key, value]) => {
+        const placeholder = `{${key}}`;
+        filename = filename.replace(new RegExp(placeholder, 'g'), value || '');
+    });
+
+    // 清理文件名
+    filename = sanitizeFilename(filename);
+
+    // 确保有.html扩展名
+    if (!filename.toLowerCase().endsWith('.html')) {
+        filename += '.html';
+    }
+
+    return filename;
+}
+
+/**
+ * 生成日期字符串
+ */
+function generateDate() {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    return `${year}${month}${day}`;
+}
+
+/**
+ * 生成时间字符串
+ */
+function generateTime() {
+    const now = new Date();
+    const hours = String(now.getHours()).padStart(2, '0');
+    const minutes = String(now.getMinutes()).padStart(2, '0');
+    const seconds = String(now.getSeconds()).padStart(2, '0');
+    return `${hours}${minutes}${seconds}`;
+}
+
+/**
+ * 清理路径
+ */
+function sanitizePath(path) {
+    if (!path) return '';
+
+    return path
+        .replace(/[<>:"|?*]/g, '_')
+        .replace(/\\/g, '/')
+        .replace(/\/+/g, '/')
+        .replace(/^\/+|\/+$/g, '')
+        .trim();
 }
 
 /**

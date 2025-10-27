@@ -37,6 +37,7 @@
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
   },
+  "options_page": "options.html",
   "web_accessible_resources": [
     {
       "resources": ["icons/*"],

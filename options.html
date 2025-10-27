@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HTML页面保存器 - 设置</title>
+    <link rel="stylesheet" href="styles/options.css">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <div class="header-content">
+                <img src="icons/icon48.png" alt="HTML保存器" class="logo">
+                <h1>插件设置</h1>
+            </div>
+            <div class="header-subtitle">
+                配置HTML页面保存器的各项选项
+            </div>
+        </header>
+
+        <main class="main-content">
+            <!-- 保存设置区域 -->
+            <section class="settings-section">
+                <h2>🗂️ 保存选项</h2>
+
+                <div class="setting-group">
+                    <h3>内容保存</h3>
+                    <div class="setting-item">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="saveImages" checked>
+                            <span class="checkmark"></span>
+                            <span class="setting-text">保存图片资源</span>
+                        </label>
+                        <p class="setting-description">保存页面中的所有图片文件</p>
+                    </div>
+
+                    <div class="setting-item">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="saveCSS" checked>
+                            <span class="checkmark"></span>
+                            <span class="setting-text">保存CSS样式</span>
+                        </label>
+                        <p class="setting-description">保存页面的所有样式表和样式定义</p>
+                    </div>
+
+                    <div class="setting-item">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="saveJS" checked>
+                            <span class="checkmark"></span>
+                            <span class="setting-text">保存JavaScript代码</span>
+                        </label>
+                        <p class="setting-description">保存页面的所有JavaScript代码</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 文件位置设置 -->
+            <section class="settings-section">
+                <h2>📁 文件位置</h2>
+
+                <div class="setting-group">
+                    <h3>保存位置</h3>
+                    <div class="setting-item">
+                        <div class="radio-group">
+                            <label class="radio-label">
+                                <input type="radio" name="saveLocation" value="default" checked>
+                                <span class="radio-mark"></span>
+                                <span class="setting-text">默认下载文件夹</span>
+                            </label>
+                            <p class="setting-description">使用浏览器的默认下载文件夹</p>
+                        </div>
+                    </div>
+
+                    <div class="setting-item">
+                        <div class="radio-group">
+                            <label class="radio-label">
+                                <input type="radio" name="saveLocation" value="custom">
+                                <span class="radio-mark"></span>
+                                <span class="setting-text">自定义文件夹</span>
+                            </label>
+                            <p class="setting-description">保存到指定的文件夹</p>
+                        </div>
+                    </div>
+
+                    <div class="setting-item" id="customPathSetting" style="display: none;">
+                        <label class="text-label" for="customPath">
+                            <span class="setting-text">自定义路径：</span>
+                        </label>
+                        <div class="path-input-group">
+                            <input type="text" id="customPath" class="text-input"
+                                   placeholder="例如：HTML保存/网页归档"
+                                   pattern="^[^<>:\"|?*]*$">
+                            <button id="browsePath" class="browse-button">选择文件夹</button>
+                        </div>
+                        <p class="setting-description">
+                            输入相对于下载文件夹的路径，例如：HTML保存/2024/网页归档
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 文件命名设置 -->
+            <section class="settings-section">
+                <h2>📝 文件命名</h2>
+
+                <div class="setting-group">
+                    <div class="setting-item">
+                        <label class="select-label" for="filenameFormat">
+                            <span class="setting-text">文件名格式：</span>
+                        </label>
+                        <select id="filenameFormat" class="select-input">
+                            <option value="domain_title_timestamp">域名_标题_时间戳</option>
+                            <option value="title_timestamp">标题_时间戳</option>
+                            <option value="domain_timestamp">域名_时间戳</option>
+                            <option value="title_only">仅标题</option>
+                            <option value="custom">自定义格式</option>
+                        </select>
+                    </div>
+
+                    <div class="setting-item" id="customFormatSetting" style="display: none;">
+                        <label class="text-label" for="customFormat">
+                            <span class="setting-text">自定义格式：</span>
+                        </label>
+                        <input type="text" id="customFormat" class="text-input"
+                               placeholder="例如：{domain}_{title}_{timestamp}">
+                        <p class="setting-description">
+                            可用变量：{domain}, {title}, {timestamp}, {date}, {time}
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 其他设置 -->
+            <section class="settings-section">
+                <h2>⚙️ 其他设置</h2>
+
+                <div class="setting-group">
+                    <div class="setting-item">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="autoSave">
+                            <span class="checkmark"></span>
+                            <span class="setting-text">自动保存</span>
+                        </label>
+                        <p class="setting-description">页面加载完成后自动提示保存</p>
+                    </div>
+
+                    <div class="setting-item">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="showNotifications" checked>
+                            <span class="checkmark"></span>
+                            <span class="setting-text">显示通知</span>
+                        </label>
+                        <p class="setting-description">保存完成后显示系统通知</p>
+                    </div>
+
+                    <div class="setting-item">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="askBeforeSave" checked>
+                            <span class="checkmark"></span>
+                            <span class="setting-text">保存前确认</span>
+                        </label>
+                        <p class="setting-description">保存前显示文件保存对话框</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 操作按钮 -->
+            <section class="actions-section">
+                <div class="button-group">
+                    <button id="saveSettings" class="save-button">
+                        <span class="button-icon">💾</span>
+                        保存设置
+                    </button>
+                    <button id="resetSettings" class="reset-button">
+                        <span class="button-icon">🔄</span>
+                        恢复默认
+                    </button>
+                    <button id="exportSettings" class="export-button">
+                        <span class="button-icon">📤</span>
+                        导出设置
+                    </button>
+                    <button id="importSettings" class="import-button">
+                        <span class="button-icon">📥</span>
+                        导入设置
+                    </button>
+                </div>
+            </section>
+
+            <!-- 状态消息 -->
+            <section class="status-section" id="statusSection" style="display: none;">
+                <div class="status-message" id="statusMessage"></div>
+            </section>
+        </main>
+
+        <footer class="footer">
+            <div class="footer-content">
+                <p>HTML页面保存器 v1.0.0</p>
+                <p class="footer-links">
+                    <a href="#" id="helpLink">使用帮助</a> |
+                    <a href="#" id="feedbackLink">意见反馈</a> |
+                    <a href="#" id="aboutLink">关于</a>
+                </p>
+            </div>
+        </footer>
+    </div>
+
+    <!-- 隐藏的文件输入用于导入设置 -->
+    <input type="file" id="importFileInput" accept=".json" style="display: none;">
+
+    <script src="options.js"></script>
+</body>
+</html>
