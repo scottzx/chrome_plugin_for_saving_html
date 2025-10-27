@@ -72,7 +72,7 @@ saver: HTML页面保存器
 
 ### 文件结构更新
 ```
-├── turndown.js                    # Turndown.js库
+├── utils/turndown.js              # Turndown.js库
 ├── test-markdown.html            # Markdown功能测试页面
 ├── utils/
 │   └── utils-loader.js           # 新增Markdown转换函数
