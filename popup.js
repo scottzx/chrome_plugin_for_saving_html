@@ -495,7 +495,7 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         }
 
-        const filename = await window.HtmlSaverUtils.generateAutoFilename(url, title, settings);
+        let filename = await window.HtmlSaverUtils.generateAutoFilename(url, title, settings);
 
         // 限制文件名总长度（仅文件名部分，不包括路径）
         const maxLength = 60;
