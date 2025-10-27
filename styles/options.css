@@ -122,7 +122,23 @@ body {
     color: #6c757d;
     margin-top: 8px;
     margin-bottom: 0;
-    line-height: 1.4;
+    line-height: 1.5;
+}
+
+.setting-description strong {
+    color: #495057;
+    font-weight: 600;
+}
+
+.setting-description em {
+    color: #6f42c1;
+    font-style: italic;
+}
+
+.setting-description br {
+    margin: 4px 0;
+    content: "";
+    display: block;
 }
 
 /* 复选框样式 */

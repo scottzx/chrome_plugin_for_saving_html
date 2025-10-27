@@ -467,11 +467,9 @@ async function generateAutoFilename(url, title, settings = null) {
             break;
     }
 
-    // 如果设置了自定义路径，添加路径前缀
-    if (settings.saveLocation === 'custom' && settings.customPath) {
-        const cleanPath = sanitizePath(settings.customPath);
-        filename = cleanPath ? `${cleanPath}/${filename}` : filename;
-    }
+    // 构建完整的文件路径（包含时间目录结构）
+    const rootPath = settings.saveLocation === 'custom' ? settings.customPath : '';
+    filename = buildFullFilePath(rootPath, filename);
 
     return filename;
 }
@@ -519,6 +517,40 @@ function generateTime() {
     const minutes = String(now.getMinutes()).padStart(2, '0');
     const seconds = String(now.getSeconds()).padStart(2, '0');
     return `${hours}${minutes}${seconds}`;
+}
+
+/**
+ * 生成时间目录路径
+ */
+function generateTimeDirectoryPath() {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+
+    return `${year}-${month}/${year}-${month}-${day}`;
+}
+
+/**
+ * 构建完整的文件路径
+ */
+function buildFullFilePath(rootPath, filename) {
+    // 生成时间目录路径
+    const timePath = generateTimeDirectoryPath();
+
+    // 清理根路径
+    const cleanRootPath = rootPath ? sanitizePath(rootPath) : '';
+
+    // 构建完整路径
+    let fullPath = timePath; // 默认使用时间目录作为根
+
+    if (cleanRootPath) {
+        // 如果有自定义根路径，将其添加到时间目录前面
+        fullPath = `${cleanRootPath}/${timePath}`;
+    }
+
+    // 添加文件名
+    return `${fullPath}/${filename}`;
 }
 
 /**

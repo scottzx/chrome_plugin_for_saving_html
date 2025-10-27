@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>时间目录结构测试 - 2024年10月27日</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+            line-height: 1.6;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        }
+        .test-header {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .test-section {
+            background: white;
+            padding: 20px;
+            margin: 15px 0;
+            border-radius: 8px;
+            border-left: 4px solid #4285f4;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        .expected {
+            border-left-color: #34a853;
+            background: #f8fff8;
+        }
+        .example {
+            border-left-color: #fbbc04;
+            background: #fffbf0;
+        }
+        .path-example {
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            margin: 10px 0;
+            border-left: 3px solid #2196f3;
+        }
+        .current-time {
+            background: #f1f8e9;
+            padding: 10px;
+            border-radius: 6px;
+            display: inline-block;
+            font-weight: bold;
+            color: #2e7d32;
+        }
+        code {
+            background: #f3f4f6;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+        }
+        .file-tree {
+            background: #2d3748;
+            color: #e2e8f0;
+            padding: 15px;
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            line-height: 1.4;
+            margin: 10px 0;
+        }
+        .file-tree .folder { color: #63b3ed; }
+        .file-tree .file { color: #68d391; }
+        .file-tree .arrow { color: #a0aec0; }
+    </style>
+</head>
+<body>
+    <div class="test-header">
+        <h1>🕐 时间目录结构功能测试</h1>
+        <p>测试HTML页面保存器的时间组织功能</p>
+        <div class="current-time">
+            当前时间：<span id="currentTime"></span>
+        </div>
+    </div>
+
+    <div class="test-section expected">
+        <h3>🎯 测试目标</h3>
+        <p>验证文件保存时是否自动按时间结构组织目录：</p>
+        <ul>
+            <li><strong>年月目录</strong>：格式为 <code>YYYY-MM</code></li>
+            <li><strong>日期目录</strong>：格式为 <code>YYYY-MM-DD</code></li>
+            <li><strong>文件保存位置</strong>：<code>{根路径}/{YYYY-MM}/{YYYY-MM-DD}/文件名.html</code></li>
+        </ul>
+    </div>
+
+    <div class="test-section example">
+        <h3>📁 预期目录结构</h3>
+        <div class="file-tree">
+<span class="folder">📁 HTML保存/</span>
+<span class="arrow">├── </span><span class="folder">📁 2024-10/</span>
+<span class="arrow">│   ├── </span><span class="folder">📁 2024-10-27/</span>
+<span class="arrow">│   │   ├── </span><span class="file">📄 time-example-com_时间目录结构测试_20241027_143025.html</span>
+<span class="arrow">│   │   ├── </span><span class="file">📄 another-site_新闻文章_20241027_151230.html</span>
+<span class="arrow">│   │   └── </span><span class="file">📄 blog-tutorial_教程页面_20241027_161545.html</span>
+<span class="arrow">│   └── </span><span class="folder">📁 2024-10-28/</span>
+<span class="arrow">├── </span><span class="folder">📁 2024-11/</span>
+<span class="arrow">│   └── </span><span class="folder">📁 2024-11-01/</span>
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h3>🔧 测试步骤</h3>
+        <ol>
+            <li><strong>安装并启用插件</strong>：确保插件已正确安装</li>
+            <li><strong>打开设置页面</strong>：
+                <ul>
+                    <li>点击插件图标 → 设置</li>
+                    <li>或右键 → 插件设置</li>
+                </ul>
+            </li>
+            <li><strong>配置保存路径</strong>：
+                <ul>
+                    <li>选择"默认下载文件夹"或"自定义文件夹"</li>
+                    <li>如果选择自定义，输入如：<code>HTML保存</code> 或 <code>我的网页</code></li>
+                    <li>点击"保存设置"</li>
+                </ul>
+            </li>
+            <li><strong>保存当前页面</strong>：
+                <ul>
+                    <li>点击插件图标中的"保存页面"按钮</li>
+                    <li>观察保存的文件路径</li>
+                </ul>
+            </li>
+            <li><strong>验证目录结构</strong>：
+                <ul>
+                    <li>检查下载文件夹中是否创建了时间目录</li>
+                    <li>验证文件是否保存在正确的日期目录中</li>
+                </ul>
+            </li>
+        </ol>
+    </div>
+
+    <div class="test-section">
+        <h3>📝 路径示例</h3>
+        <div class="path-example">
+            <strong>默认路径示例：</strong><br>
+            下载文件夹/2024-10/2024-10-27/time-example-com_时间目录结构测试_20241027_143025.html
+        </div>
+        <div class="path-example">
+            <strong>自定义路径示例：</strong><br>
+            下载文件夹/我的收藏/2024-10/2024-10-27/time-example-com_时间目录结构测试_20241027_143025.html
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h3>✅ 验证要点</h3>
+        <ul>
+            <li><strong>目录创建</strong>：系统自动创建年月和日期目录</li>
+            <li><strong>文件位置</strong>：HTML文件保存在正确的日期目录中</li>
+            <li><strong>时间准确性</strong>：目录名反映当前保存的时间</li>
+            <li><strong>跨天测试</strong>：第二天保存的文件应进入新的日期目录</li>
+            <li><strong>跨月测试</strong>：下个月保存的文件应创建新的月目录</li>
+        </ul>
+    </div>
+
+    <div class="test-section">
+        <h3>🎨 页面内容测试</h3>
+        <p>这个页面包含了各种HTML元素，用于测试保存功能的完整性：</p>
+
+        <h4>标题层级</h4>
+        <p>这是一个段落，包含<strong>粗体文本</strong>和<em>斜体文本</em>，以及<code>内联代码</code>。</p>
+
+        <h4>列表元素</h4>
+        <ul>
+            <li>无序列表项目 1</li>
+            <li>无序列表项目 2
+                <ul>
+                    <li>嵌套列表项 2.1</li>
+                    <li>嵌套列表项 2.2</li>
+                </ul>
+            </li>
+            <li>无序列表项目 3</li>
+        </ul>
+
+        <ol>
+            <li>有序列表项目 1</li>
+            <li>有序列表项目 2</li>
+            <li>有序列表项目 3</li>
+        </ol>
+
+        <h4>表格</h4>
+        <table style="width: 100%; border-collapse: collapse; margin: 15px 0;">
+            <thead>
+                <tr style="background: #f5f5f5;">
+                    <th style="border: 1px solid #ddd; padding: 8px;">功能特性</th>
+                    <th style="border: 1px solid #ddd; padding: 8px;">状态</th>
+                    <th style="border: 1px solid #ddd; padding: 8px;">说明</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td style="border: 1px solid #ddd; padding: 8px;">时间目录结构</td>
+                    <td style="border: 1px solid #ddd; padding: 8px;">✅ 已实现</td>
+                    <td style="border: 1px solid #ddd; padding: 8px;">按年月/日自动组织</td>
+                </tr>
+                <tr>
+                    <td style="border: 1px solid #ddd; padding: 8px;">自定义路径</td>
+                    <td style="border: 1px solid #ddd; padding: 8px;">✅ 已实现</td>
+                    <td style="border: 1px solid #ddd; padding: 8px;">支持用户自定义根目录</td>
+                </tr>
+                <tr>
+                    <td style="border: 1px solid #ddd; padding: 8px;">文件命名</td>
+                    <td style="border: 1px solid #ddd; padding: 8px;">✅ 已实现</td>
+                    <td style="border: 1px solid #ddd; padding: 8px;">多种命名格式可选</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h4>引用块</h4>
+        <blockquote style="border-left: 4px solid #4285f4; padding-left: 15px; margin: 15px 0; color: #555;">
+            "时间是最好的组织者。通过按时间结构保存网页，我们可以轻松地找到和管理历史保存的内容。"
+        </blockquote>
+
+        <h4>样式区块</h4>
+        <div style="background: linear-gradient(45deg, #ff9a9e 0%, #fecfef 50%, #fecfef 100%); padding: 20px; border-radius: 8px; color: #333; margin: 15px 0;">
+            <strong>样式测试区块</strong><br>
+            这个区块使用了渐变背景色，用于测试CSS样式的保存效果。
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h3>📊 测试记录</h3>
+        <textarea style="width: 100%; height: 120px; border: 1px solid #ddd; padding: 10px; border-radius: 4px; font-family: monospace;" placeholder="请在此记录测试结果：
+
+1. 保存时间：
+2. 实际保存路径：
+3. 目录结构是否正确：是/否
+4. 文件名是否正确：是/否
+5. 遇到的问题：
+6. 其他备注："></textarea>
+    </div>
+
+    <footer style="text-align: center; margin-top: 40px; padding: 20px; background: white; border-radius: 8px; color: #666;">
+        <p>HTML页面保存器 - 时间目录结构功能测试页面</p>
+        <p>页面生成时间：<span id="pageTime"></span></p>
+    </footer>
+
+    <script>
+        // 显示当前时间
+        function updateTime() {
+            const now = new Date();
+            document.getElementById('currentTime').textContent = now.toLocaleString('zh-CN');
+            document.getElementById('pageTime').textContent = now.toLocaleString('zh-CN');
+        }
+
+        updateTime();
+        setInterval(updateTime, 1000);
+
+        // 添加一些交互效果
+        document.querySelectorAll('.test-section').forEach(section => {
+            section.addEventListener('mouseenter', function() {
+                this.style.transform = 'translateY(-2px)';
+                this.style.boxShadow = '0 4px 15px rgba(0,0,0,0.1)';
+            });
+
+            section.addEventListener('mouseleave', function() {
+                this.style.transform = 'translateY(0)';
+                this.style.boxShadow = '0 2px 10px rgba(0,0,0,0.05)';
+            });
+        });
+    </script>
+</body>
+</html>

@@ -67,7 +67,11 @@
                                 <span class="radio-mark"></span>
                                 <span class="setting-text">默认下载文件夹</span>
                             </label>
-                            <p class="setting-description">使用浏览器的默认下载文件夹</p>
+                            <p class="setting-description">
+                                使用浏览器的默认下载文件夹<br>
+                                <strong>实际保存路径：</strong>下载文件夹/{年-月}/{年-月-日}/文件名.html<br>
+                                <em>例如：下载文件夹/2024-10/2024-10-27/页面标题.html</em>
+                            </p>
                         </div>
                     </div>
 
@@ -78,7 +82,10 @@
                                 <span class="radio-mark"></span>
                                 <span class="setting-text">自定义文件夹</span>
                             </label>
-                            <p class="setting-description">保存到指定的文件夹</p>
+                            <p class="setting-description">
+                                保存到指定的文件夹，并按时间自动组织<br>
+                                <strong>实际保存路径：</strong>自定义路径/{年-月}/{年-月-日}/文件名.html
+                            </p>
                         </div>
                     </div>
 
@@ -93,7 +100,11 @@
                             <button id="browsePath" class="browse-button">选择文件夹</button>
                         </div>
                         <p class="setting-description">
-                            输入相对于下载文件夹的路径，例如：HTML保存/2024/网页归档
+                            <strong>说明：</strong><br>
+                            • 输入相对于下载文件夹的根路径，如：HTML保存、我的网页、资料收藏等<br>
+                            • <strong>系统会自动添加时间目录结构：</strong>{根路径}/{年-月}/{年-月-日}/<br>
+                            • <strong>完整示例：</strong>HTML保存/2024-10/2024-10-27/网站名称_页面标题.html<br>
+                            • 这种结构便于按时间查找和管理保存的网页
                         </p>
                     </div>
                 </div>
