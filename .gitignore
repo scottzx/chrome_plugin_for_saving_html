@@ -1,3 +1,6 @@
+# python
+.venv
+
 # 发行文件
 unpackage
 .DS_Store

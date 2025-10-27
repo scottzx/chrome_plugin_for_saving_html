@@ -118,46 +118,74 @@
 
 ```
 chrome_plugin_for_save_html/
-├── manifest.json              # 插件清单文件
+├── manifest.json              # 插件清单文件 (Chrome Extension V3)
 ├── popup.html                 # 弹窗界面
-├── popup.js                   # 弹窗脚本
-├── content.js                 # 内容脚本
-├── background.js              # 后台脚本
-├── styles/
-│   └── popup.css             # 弹窗样式
-├── icons/
+├── popup.js                   # 弹窗脚本逻辑
+├── options.html               # 设置页面
+├── options.js                 # 设置页面脚本
+├── content.js                 # 内容脚本 (页面DOM操作)
+├── background.js              # 后台服务脚本
+├── styles/                    # 样式文件目录
+│   ├── popup.css             # 弹窗界面样式
+│   └── options.css           # 设置页面样式
+├── utils/                     # 工具函数库
+│   ├── utils-loader.js       # 工具函数加载器
+│   ├── dom-utils.js          # DOM操作工具
+│   ├── chrome-utils.js       # Chrome扩展API工具
+│   ├── filename-utils.js     # 文件名处理工具
+│   ├── constants.js          # 常量定义
+│   ├── turndown.js           # HTML到Markdown转换库
+│   ├── create-icons.js       # 图标生成脚本
+│   └── README.md             # 工具库文档
+├── icons/                     # 图标资源目录
 │   ├── icon16.png            # 16x16图标
 │   ├── icon48.png            # 48x48图标
 │   ├── icon128.png           # 128x128图标
-│   ├── generate-icons.html   # 图标生成器
-│   └── icon.svg              # SVG图标源文件
-├── utils/
-│   ├── create-icons.js       # Node.js图标生成脚本
-└── README.md                 # 说明文档
+│   ├── icon.svg              # SVG矢量图标
+│   ├── generate-icons.html   # 图标生成器网页版
+│   └── placeholder-icons.js   # 占位图标脚本
+├── docs/                      # 项目文档目录
+│   ├── INSTALL.md            # 安装指南
+│   ├── MARKDOWN_FEATURE_SUMMARY.md  # Markdown功能说明
+│   ├── REFACTOR_SUMMARY.md   # 重构总结
+│   ├── SETTINGS_FEATURE.md   # 设置功能说明
+│   ├── TIME_STRUCTURE_FEATURE.md    # 时间结构功能
+│   └── verification.md       # 功能验证文档
+├── unpackage/                 # 打包输出目录
+│   ├── html_saver_extension_clean.zip  # 清洁版插件包
+│   └── html_saver_extension.zip       # 完整版插件包
+├── .gitignore                 # Git忽略文件配置
+└── README.md                  # 项目说明文档
 ```
 
 ## 开发说明
 
 ### 技术栈
 
-- **Manifest V3**：最新的Chrome扩展API
-- **原生JavaScript**：无需依赖外部库
-- **HTML5 + CSS3**：现代Web技术
-- **Chrome Extensions API**：浏览器扩展API
+- **Manifest V3**：最新的Chrome扩展API规范
+- **原生JavaScript (ES6+)**：现代JavaScript语法，无需外部依赖
+- **HTML5 + CSS3**：现代Web标准和样式技术
+- **Chrome Extensions API**：完整的浏览器扩展功能API
+- **Turndown.js**：高质量的HTML到Markdown转换库
+- **模块化工具库**：自定义的工具函数系统，支持代码复用
 
 ### 核心组件
 
-- **Manifest**：定义插件配置和权限
-- **Popup**：用户交互界面
-- **Content Script**：页面内容处理
-- **Background Script**：后台任务管理
+- **Manifest**：定义插件配置、权限和资源映射
+- **Popup**：主要的用户交互界面，支持格式选择和设置
+- **Options Page**：详细的设置页面，支持个性化配置
+- **Content Script**：页面内容处理，DOM操作和HTML提取
+- **Background Service Worker**：后台任务管理和API协调
+- **Utils Library**：模块化工具库，提供通用功能函数
+- **Styles**：响应式CSS样式系统，适配不同界面
 
 ### 权限说明
 
-- `activeTab`：访问当前活跃标签页
-- `downloads`：文件下载权限
-- `scripting`：脚本注入权限
-- `host_permissions`：访问所有网站的权限
+- `activeTab`：访问当前活跃标签页的内容
+- `downloads`：文件下载权限，支持保存HTML和Markdown文件
+- `scripting`：脚本注入权限，用于页面内容处理
+- `storage`：本地存储权限，保存用户设置和偏好
+- `host_permissions`：访问所有网站的权限 (http/https/file协议)
 
 ## 调试方法
 
@@ -217,7 +245,12 @@ MIT License
 - 初始版本发布
 - ✅ 双格式保存支持（HTML + Markdown）
 - ✅ 智能文件命名系统
+- ✅ 模块化工具库架构
+- ✅ 完整的设置页面系统
+- ✅ Turndown.js集成，高质量HTML到Markdown转换
 - ✅ 零数据泄漏的本地处理机制
+- ✅ 响应式用户界面设计
+- ✅ 完善的文档体系
 
 ## 联系方式
 
