@@ -31,7 +31,7 @@ body {
     padding: 20px 20px 15px;
     text-align: center;
     border-radius: 0 0 20px 20px;
-    margin-bottom: 20px;
+    margin-bottom: 8px; /* 16rpx converted to standard pixels */
 }
 
 .logo {
@@ -55,7 +55,7 @@ body {
     padding: 0 20px;
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 8px; /* 16rpx converted to standard pixels */
 }
 
 /* 页面信息区域 */
@@ -188,7 +188,7 @@ body {
 .action-section {
     display: flex;
     gap: 10px;
-    margin: 10px 0 20px;
+    margin: 8px 0 8px; /* 16rpx converted to standard pixels */
     padding: 0 20px;
 }
 
@@ -239,7 +239,7 @@ body {
 
 /* 状态区域 */
 .status-section {
-    margin: 10px 0;
+    margin: 8px 0; /* 16rpx converted to standard pixels */
     text-align: center;
 }
 
@@ -354,7 +354,7 @@ kbd {
 /* 调试界面样式 */
 .debug-toggle {
     text-align: center;
-    margin: 10px 0;
+    margin: 8px 0; /* 16rpx converted to standard pixels */
 }
 
 .debug-button {
