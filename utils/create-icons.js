@@ -2,7 +2,7 @@
 
 /**
  * 创建图标文件的Node.js脚本
- * 运行命令: node create-icons.js
+ * 运行命令: node utils/create-icons.js
  */
 
 const fs = require('fs');

@@ -103,7 +103,8 @@ chrome_plugin_for_save_html/
 │   ├── icon128.png           # 128x128图标
 │   ├── generate-icons.html   # 图标生成器
 │   └── icon.svg              # SVG图标源文件
-├── create-icons.js           # Node.js图标生成脚本
+├── utils/
+│   ├── create-icons.js       # Node.js图标生成脚本
 └── README.md                 # 说明文档
 ```
 
