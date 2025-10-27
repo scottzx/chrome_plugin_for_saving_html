@@ -17,9 +17,6 @@ document.addEventListener('DOMContentLoaded', function() {
     // 获取当前页面信息
     getCurrentPageInfo();
 
-    // 检查下载权限
-    checkDownloadPermissions();
-
     // 保存按钮点击事件
     saveButton.addEventListener('click', saveCurrentPage);
 
@@ -124,7 +121,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     /**
-     * 检查下载权限
+     * 检查下载权限（静默检查，不下载测试文件）
      */
     async function checkDownloadPermissions() {
         try {
@@ -135,21 +132,23 @@ document.addEventListener('DOMContentLoaded', function() {
             if (!hasDownloadsPermission) {
                 updateDebugInfo('权限错误', '缺少downloads权限');
                 showStatus('插件缺少下载权限，请重新安装', 'error');
-                return;
+                return false;
             }
 
-            // 检查Chrome下载设置
-            chrome.downloads.download({
-                url: 'data:text/html;charset=utf-8,<html><body>Permission Test</body></html>',
-                filename: 'permission_test.html'
-            }).then(() => {
+            // 静默检查：使用Chrome API检查权限而不下载文件
+            try {
+                // 尝试获取下载列表来验证权限
+                await chrome.downloads.search({ limit: 1 });
                 updateDebugInfo('权限检查', '✅ 下载权限正常');
-            }).catch(error => {
+                return true;
+            } catch (error) {
                 updateDebugInfo('权限错误', `下载权限检查失败: ${error.message}`);
-            });
+                return false;
+            }
 
         } catch (error) {
             updateDebugInfo('权限检查失败', error.message);
+            return false;
         }
     }
 
@@ -187,7 +186,6 @@ document.addEventListener('DOMContentLoaded', function() {
             }
 
             // 检查host权限
-            const hostPermissions = ['http://*/*', 'https://*/*', 'file://*/*'];
             updateDebugInfo('权限检查', '检查host权限...');
 
             // 显示权限状态
@@ -278,8 +276,18 @@ document.addEventListener('DOMContentLoaded', function() {
         try {
             saveButton.disabled = true;
             saveButton.innerHTML = '<span class="button-icon">⏳</span> 保存中...';
-            showStatus('正在获取页面信息...', 'loading');
+            showStatus('正在检查权限...', 'loading');
             showProgress(0);
+
+            // 检查下载权限（保存时才检查）
+            const hasPermission = await checkDownloadPermissions();
+            if (!hasPermission) {
+                throw new Error('下载权限不足，请检查插件权限设置');
+            }
+
+            updateDebugInfo('权限检查', '✅ 权限检查通过');
+            showStatus('正在获取页面信息...', 'loading');
+            showProgress(10);
 
             // 获取当前标签页
             updateDebugInfo('获取标签页', '查询当前活跃标签页');
@@ -349,9 +357,23 @@ document.addEventListener('DOMContentLoaded', function() {
             updateDebugInfo('开始下载', '准备调用Chrome下载API');
 
             // 使用改进的下载方法
-            await performDownload(filename, response.html);
-            showProgress(100);
-            showStatus('页面保存成功！', 'success');
+            const success = await performDownload(filename, response.html);
+
+            if (success) {
+                showProgress(100);
+                // 获取实际保存的文件路径
+                const savedPath = await getDownloadedFilePath();
+                if (savedPath) {
+                    showStatus(`✅ 页面已保存到下载文件夹：${savedPath}`, 'success');
+                    updateDebugInfo('保存完成', `文件路径: ${savedPath}`);
+                } else {
+                    showStatus('✅ 页面已保存到下载文件夹', 'success');
+                    updateDebugInfo('保存完成', '文件已成功保存到下载位置');
+                }
+            } else {
+                showProgress(0);
+                throw new Error('下载操作未完成');
+            }
 
         } catch (error) {
             updateDebugInfo('保存失败', `错误: ${error.message}`);
@@ -524,54 +546,54 @@ document.addEventListener('DOMContentLoaded', function() {
      * 执行下载操作
      */
     async function performDownload(filename, htmlContent) {
-        updateDebugInfo('下载方法', '尝试方法1: 标准下载API');
+        updateDebugInfo('下载方法', '🚀 尝试方法1: 直接下载（推荐）');
 
         try {
-            // 方法1: 标准下载API
+            // 方法1: 直接下载（优先，不显示对话框）
             const downloadId = await chrome.downloads.download({
                 url: 'data:text/html;charset=utf-8,' + encodeURIComponent(htmlContent),
                 filename: filename,
-                saveAs: true
+                saveAs: false
             });
 
-            updateDebugInfo('下载启动', `下载ID: ${downloadId}`);
+            updateDebugInfo('直接下载启动', `下载ID: ${downloadId}`);
 
-            // 监听下载状态
-            const success = await monitorDownload(downloadId, 15000); // 15秒超时
+            // 监听下载状态 - 5秒超时
+            const success = await monitorDownload(downloadId, 5000);
 
             if (success) {
-                updateDebugInfo('✅ 下载成功', '文件已成功保存');
+                updateDebugInfo('✅ 直接下载成功', '文件已保存到下载文件夹');
                 return true;
             } else {
-                throw new Error('下载超时或失败');
+                throw new Error('直接下载超时，尝试标准下载');
             }
 
         } catch (error) {
-            updateDebugInfo('方法1失败', `标准下载失败: ${error.message}`);
-            updateDebugInfo('下载方法', '尝试方法2: 直接下载（不显示对话框）');
+            updateDebugInfo('方法1失败', `直接下载失败: ${error.message}`);
+            updateDebugInfo('下载方法', '🔄 尝试方法2: 标准下载（显示对话框）');
 
             try {
-                // 方法2: 直接下载（不显示保存对话框）
+                // 方法2: 标准下载API（显示保存对话框）
                 const downloadId2 = await chrome.downloads.download({
                     url: 'data:text/html;charset=utf-8,' + encodeURIComponent(htmlContent),
                     filename: filename,
-                    saveAs: false
+                    saveAs: true
                 });
 
-                updateDebugInfo('直接下载启动', `下载ID: ${downloadId2}`);
+                updateDebugInfo('标准下载启动', `下载ID: ${downloadId2}`);
 
+                // 监听下载状态 - 10秒超时
                 const success2 = await monitorDownload(downloadId2, 10000);
 
                 if (success2) {
-                    updateDebugInfo('✅ 直接下载成功', '文件已保存到默认下载位置');
-                    showStatus('页面已保存到默认下载位置！', 'success');
+                    updateDebugInfo('✅ 标准下载成功', '用户已选择保存位置');
                     return true;
                 } else {
-                    throw new Error('直接下载也失败了');
+                    throw new Error('标准下载也失败了');
                 }
 
             } catch (error2) {
-                updateDebugInfo('方法2失败', `直接下载失败: ${error2.message}`);
+                updateDebugInfo('方法2失败', `标准下载失败: ${error2.message}`);
 
                 // 提供备用方案
                 return await offerBackupOptions(filename, htmlContent, error.message);
@@ -579,6 +601,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
+    
     /**
      * 监控下载状态
      */
@@ -600,15 +623,16 @@ document.addEventListener('DOMContentLoaded', function() {
 
                     if (results && results.length > 0) {
                         const download = results[0];
-                        updateDebugInfo('下载状态', `状态: ${download.state}, 大小: ${download.fileSize || 0} 字节`);
+                        const downloadMethod = download.byExtensionId ? '直接下载' : '用户下载';
+                        updateDebugInfo('下载状态', `${downloadMethod} - 状态: ${download.state}, 大小: ${download.fileSize || 0} 字节`);
 
                         if (download.state === 'complete') {
-                            updateDebugInfo('✅ 下载完成', `文件路径: ${download.filename || '未知'}`);
+                            updateDebugInfo('✅ 下载完成', `${downloadMethod} - 文件路径: ${download.filename || '未知'}`);
                             completed = true;
                             resolve(true);
                             return;
                         } else if (download.state === 'interrupted') {
-                            updateDebugInfo('❌ 下载中断', `错误: ${download.error || '未知错误'}`);
+                            updateDebugInfo('❌ 下载中断', `${downloadMethod} - 错误: ${download.error || '未知错误'}`);
                             completed = true;
                             resolve(false);
                             return;
@@ -618,6 +642,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     // 检查超时
                     if (Date.now() - startTime > timeout) {
                         updateDebugInfo('⏰ 下载超时', `超过 ${timeout/1000} 秒未完成`);
+                        updateDebugInfo('建议', '可能的原因：文件过大、网络问题或Chrome设置');
                         completed = true;
                         resolve(false);
                         return;
@@ -646,6 +671,30 @@ document.addEventListener('DOMContentLoaded', function() {
         addManualDownloadLink(filename, htmlContent);
 
         throw new Error(`下载失败: ${originalError}。请使用下方的备用选项。`);
+    }
+
+    /**
+     * 获取下载文件的实际路径
+     */
+    async function getDownloadedFilePath() {
+        try {
+            // 查找最近的下载记录
+            const downloads = await chrome.downloads.search({
+                limit: 1,
+                orderBy: ['-startTime']
+            });
+
+            if (downloads && downloads.length > 0) {
+                const download = downloads[0];
+                if (download.state === 'complete' && download.filename) {
+                    return download.filename;
+                }
+            }
+            return null;
+        } catch (error) {
+            console.error('获取下载路径失败:', error);
+            return null;
+        }
     }
 
     /**
@@ -693,7 +742,7 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
 // 监听来自背景脚本的消息
-chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((message, _sender, _sendResponse) => {
     if (message.action === 'updateStatus') {
         // 这里可以处理来自背景脚本的状态更新
         console.log('状态更新:', message.status);

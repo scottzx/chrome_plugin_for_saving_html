@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HTML保存器测试页面</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            min-height: 100vh;
+        }
+        .container {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 30px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+        .test-info {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+        .feature-list {
+            list-style: none;
+            padding: 0;
+        }
+        .feature-list li {
+            background: rgba(255, 255, 255, 0.1);
+            margin: 10px 0;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #4CAF50;
+        }
+        .timestamp {
+            text-align: center;
+            font-size: 1.2em;
+            margin: 20px 0;
+            opacity: 0.9;
+        }
+        .button-section {
+            text-align: center;
+            margin: 30px 0;
+        }
+        .test-button {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+        .test-button:hover {
+            background: #45a049;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+        .instructions {
+            background: rgba(255, 255, 255, 0.15);
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+            border-left: 4px solid #ff9800;
+        }
+        .emoji {
+            font-size: 1.5em;
+            margin-right: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1><span class="emoji">🧪</span>HTML保存器测试页面</h1>
+
+        <div class="test-info">
+            <h2><span class="emoji">📋</span>测试信息</h2>
+            <p><strong>页面标题：</strong>HTML保存器测试页面</p>
+            <p><strong>URL：</strong><span id="currentUrl"></span></p>
+            <p><strong>文件名预期：</strong><span id="expectedFilename"></span></p>
+        </div>
+
+        <div class="timestamp">
+            <p><strong>当前时间：</strong><span id="currentTime"></span></p>
+            <p><strong>时间戳：</strong><span id="timestamp"></span></p>
+        </div>
+
+        <div class="instructions">
+            <h3><span class="emoji">🔧</span>测试步骤</h3>
+            <ol>
+                <li>点击Chrome插件图标（HTML页面保存器）</li>
+                <li>启用"显示调试信息"选项</li>
+                <li>点击"保存页面"按钮</li>
+                <li>观察调试信息中的下载方式（应该显示"直接下载"）</li>
+                <li>检查下载文件夹是否立即保存了文件</li>
+                <li>验证文件名格式：<code>域名_页面标题_时间戳.html</code></li>
+            </ol>
+        </div>
+
+        <div class="button-section">
+            <button class="test-button" onclick="refreshPage()">
+                <span class="emoji">🔄</span>刷新页面准备测试
+            </button>
+        </div>
+
+        <div class="test-info">
+            <h3><span class="emoji">✨</span>优化后的功能特性</h3>
+            <ul class="feature-list">
+                <li><span class="emoji">⚡</span><strong>直接下载</strong>：优先使用直接下载，无需弹出保存对话框</li>
+                <li><span class="emoji">📁</span><strong>路径显示</strong>：成功后显示实际保存路径</li>
+                <li><span class="emoji">🔍</span><strong>调试信息</strong>：详细的下载过程日志</li>
+                <li><span class="emoji">⏱️</span><strong>快速超时</strong>：直接下载5秒超时，标准下载10秒超时</li>
+                <li><span class="emoji">🛡️</span><strong>备用方案</strong>：提供剪贴板复制和手动下载链接</li>
+                <li><span class="emoji">📝</span><strong>智能文件名</strong>：自动限制长度在60字符以内</li>
+            </ul>
+        </div>
+
+        <div style="text-align: center; margin-top: 30px; opacity: 0.8;">
+            <p>这是一个专门用于测试Chrome HTML保存器插件的页面</p>
+            <p>包含丰富的内容和样式，适合测试保存功能</p>
+        </div>
+    </div>
+
+    <script>
+        // 显示当前URL
+        document.getElementById('currentUrl').textContent = window.location.href;
+
+        // 显示当前时间
+        function updateTime() {
+            const now = new Date();
+            document.getElementById('currentTime').textContent = now.toLocaleString('zh-CN');
+
+            // 生成时间戳
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const seconds = String(now.getSeconds()).padStart(2, '0');
+            const timestamp = `${year}${month}${day}_${hours}${minutes}${seconds}`;
+            document.getElementById('timestamp').textContent = timestamp;
+
+            // 生成预期文件名
+            const domain = window.location.hostname.replace('www.', '');
+            const expectedFilename = `${domain}_HTML保存器测试页面_${timestamp}.html`;
+            document.getElementById('expectedFilename').textContent = expectedFilename;
+        }
+
+        updateTime();
+        setInterval(updateTime, 1000);
+
+        function refreshPage() {
+            window.location.reload();
+        }
+
+        // 添加页面加载完成提示
+        window.addEventListener('load', function() {
+            console.log('🧪 HTML保存器测试页面已加载');
+            console.log('📝 页面标题:', document.title);
+            console.log('🔗 URL:', window.location.href);
+            console.log('⏰ 时间:', new Date().toLocaleString('zh-CN'));
+        });
+    </script>
+</body>
+</html>
