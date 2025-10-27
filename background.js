@@ -105,9 +105,8 @@ async function savePageFromContextMenu(tab) {
             throw response.error || new Error('获取页面内容失败');
         }
 
-        // 生成文件名
-        const filename = sanitizeFilename(response.title) || 'webpage';
-        const fullFilename = `${filename}.html`;
+        // 生成自动文件名
+        const fullFilename = generateAutoFilename(response.url, response.title);
 
         // 下载文件
         await chrome.downloads.download({
@@ -276,6 +275,76 @@ async function ensureContentScriptInjected(tabId) {
         // 等待一小段时间让script初始化
         await new Promise(resolve => setTimeout(resolve, 100));
     }
+}
+
+/**
+ * 从URL中提取域名
+ */
+function extractDomain(url) {
+    try {
+        const urlObj = new URL(url);
+        let hostname = urlObj.hostname;
+
+        // 移除 www. 前缀
+        if (hostname.startsWith('www.')) {
+            hostname = hostname.substring(4);
+        }
+
+        return hostname;
+    } catch (error) {
+        console.error('提取域名失败:', error);
+        return 'unknown';
+    }
+}
+
+/**
+ * 清理文件名，移除特殊字符
+ */
+function cleanFilename(text) {
+    if (!text) return '';
+
+    return text
+        // 移除所有特殊字符，只保留字母、数字、中文字符和空格
+        .replace(/[^\w\u4e00-\u9fa5\s]/g, '')
+        // 将空格替换为下划线
+        .replace(/\s+/g, '_')
+        // 移除多余的下划线
+        .replace(/_+/g, '_')
+        // 移除开头和结尾的下划线
+        .replace(/^_+|_+$/g, '')
+        // 限制长度
+        .substring(0, 50);
+}
+
+/**
+ * 生成时间戳
+ */
+function generateTimestamp() {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    const hours = String(now.getHours()).padStart(2, '0');
+    const minutes = String(now.getMinutes()).padStart(2, '0');
+    const seconds = String(now.getSeconds()).padStart(2, '0');
+
+    return `${year}${month}${day}_${hours}${minutes}${seconds}`;
+}
+
+/**
+ * 生成自动文件名
+ */
+function generateAutoFilename(url, title) {
+    const domain = extractDomain(url);
+    const cleanTitle = cleanFilename(title);
+    const timestamp = generateTimestamp();
+
+    // 如果标题为空，只使用域名和时间戳
+    if (!cleanTitle) {
+        return `${domain}_${timestamp}.html`;
+    }
+
+    return `${domain}_${cleanTitle}_${timestamp}.html`;
 }
 
 /**

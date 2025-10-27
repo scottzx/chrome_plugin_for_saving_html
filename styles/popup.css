@@ -147,37 +147,23 @@ body {
     margin-bottom: 8px;
 }
 
-.filename-input-wrapper {
-    display: flex;
-    align-items: center;
-}
-
-.filename-input {
-    flex: 1;
-    padding: 10px 12px;
+.filename-preview {
+    background: #f8f9fa;
     border: 2px solid #e1e5e9;
-    border-radius: 6px 0 0 6px;
-    font-size: 14px;
-    outline: none;
-    transition: border-color 0.2s ease;
+    border-radius: 6px;
+    padding: 12px 15px;
+    font-family: 'Courier New', monospace;
+    font-size: 13px;
+    color: #202124;
+    word-break: break-all;
+    margin-bottom: 8px;
+    min-height: 20px;
 }
 
-.filename-input:focus {
-    border-color: #4285f4;
-}
-
-.filename-input.error {
-    border-color: #ea4335;
-}
-
-.file-extension {
-    background: #f1f3f4;
-    padding: 10px 12px;
-    border: 2px solid #e1e5e9;
-    border-left: none;
-    border-radius: 0 6px 6px 0;
+.filename-description {
+    font-size: 12px;
     color: #5f6368;
-    font-family: monospace;
+    font-style: italic;
 }
 
 /* 操作按钮区域 */

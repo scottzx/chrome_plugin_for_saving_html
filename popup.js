@@ -1,12 +1,14 @@
 document.addEventListener('DOMContentLoaded', function() {
     const saveButton = document.getElementById('saveButton');
-    const filenameInput = document.getElementById('filename');
     const pageTitleElement = document.getElementById('pageTitle');
     const pageUrlElement = document.getElementById('pageUrl');
+    const filenamePreviewElement = document.getElementById('filenamePreview');
     const statusSection = document.getElementById('statusSection');
     const statusMessage = document.getElementById('statusMessage');
     const progressBar = document.getElementById('progressBar');
     const progressFill = document.getElementById('progressFill');
+    const debugInfoElement = document.getElementById('debugInfo');
+    const toggleDebugButton = document.getElementById('toggleDebug');
 
     // 获取当前页面信息
     getCurrentPageInfo();
@@ -14,8 +16,8 @@ document.addEventListener('DOMContentLoaded', function() {
     // 保存按钮点击事件
     saveButton.addEventListener('click', saveCurrentPage);
 
-    // 文件名输入事件
-    filenameInput.addEventListener('input', validateFilename);
+    // 调试模式切换
+    toggleDebugButton.addEventListener('click', toggleDebugMode);
 
     // 快捷键支持
     document.addEventListener('keydown', function(e) {
@@ -35,14 +37,19 @@ document.addEventListener('DOMContentLoaded', function() {
                 pageTitleElement.textContent = tab.title || '未知页面';
                 pageUrlElement.textContent = new URL(tab.url).hostname;
 
-                // 设置默认文件名
-                const defaultFilename = sanitizeFilename(tab.title) || 'webpage';
-                filenameInput.value = defaultFilename;
+                // 显示预览文件名
+                const previewFilename = generateAutoFilename(tab.url, tab.title);
+                if (filenamePreviewElement) {
+                    filenamePreviewElement.textContent = previewFilename;
+                }
             }
         } catch (error) {
             console.error('获取页面信息失败:', error);
             pageTitleElement.textContent = '无法获取页面信息';
             pageUrlElement.textContent = '---';
+            if (filenamePreviewElement) {
+                filenamePreviewElement.textContent = '无法生成文件名';
+            }
         }
     }
 
@@ -50,10 +57,7 @@ document.addEventListener('DOMContentLoaded', function() {
      * 保存当前页面
      */
     async function saveCurrentPage() {
-        if (!filenameInput.value.trim()) {
-            showStatus('请输入文件名', 'error');
-            return;
-        }
+        // 自动生成文件名，无需用户输入
 
         try {
             saveButton.disabled = true;
@@ -98,8 +102,8 @@ document.addEventListener('DOMContentLoaded', function() {
                 throw response.error || new Error('获取页面内容失败');
             }
 
-            // 生成文件名
-            const filename = filenameInput.value.trim() + '.html';
+            // 生成自动文件名
+            const filename = generateAutoFilename(tab.url, response.title);
 
             // 下载文件
             await chrome.downloads.download({
@@ -154,23 +158,7 @@ document.addEventListener('DOMContentLoaded', function() {
         progressFill.style.width = percentage + '%';
     }
 
-    /**
-     * 验证文件名
-     */
-    function validateFilename() {
-        const filename = filenameInput.value.trim();
-        const isValid = /^[^\\/:*?"<>|]+$/.test(filename) && filename.length > 0;
-
-        if (!isValid && filename.length > 0) {
-            filenameInput.style.borderColor = '#ff4444';
-            showStatus('文件名包含非法字符', 'error');
-        } else {
-            filenameInput.style.borderColor = '';
-        }
-
-        return isValid;
-    }
-
+    
     /**
      * 确保content script已注入
      */
@@ -191,18 +179,75 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     /**
-     * 清理文件名中的非法字符
+     * 从URL中提取域名
      */
-    function sanitizeFilename(filename) {
-        if (!filename) return '';
+    function extractDomain(url) {
+        try {
+            const urlObj = new URL(url);
+            let hostname = urlObj.hostname;
 
-        return filename
-            .replace(/[\\/:*?"<>|]/g, '_')
-            .replace(/\s+/g, ' ')
-            .trim()
-            .substring(0, 100); // 限制长度
+            // 移除 www. 前缀
+            if (hostname.startsWith('www.')) {
+                hostname = hostname.substring(4);
+            }
+
+            return hostname;
+        } catch (error) {
+            console.error('提取域名失败:', error);
+            return 'unknown';
+        }
     }
-});
+
+    /**
+     * 清理文件名，移除特殊字符
+     */
+    function cleanFilename(text) {
+        if (!text) return '';
+
+        return text
+            // 移除所有特殊字符，只保留字母、数字、中文字符和空格
+            .replace(/[^\w\u4e00-\u9fa5\s]/g, '')
+            // 将空格替换为下划线
+            .replace(/\s+/g, '_')
+            // 移除多余的下划线
+            .replace(/_+/g, '_')
+            // 移除开头和结尾的下划线
+            .replace(/^_+|_+$/g, '')
+            // 限制长度
+            .substring(0, 50);
+    }
+
+    /**
+     * 生成时间戳
+     */
+    function generateTimestamp() {
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const day = String(now.getDate()).padStart(2, '0');
+        const hours = String(now.getHours()).padStart(2, '0');
+        const minutes = String(now.getMinutes()).padStart(2, '0');
+        const seconds = String(now.getSeconds()).padStart(2, '0');
+
+        return `${year}${month}${day}_${hours}${minutes}${seconds}`;
+    }
+
+    /**
+     * 生成自动文件名
+     */
+    function generateAutoFilename(url, title) {
+        const domain = extractDomain(url);
+        const cleanTitle = cleanFilename(title);
+        const timestamp = generateTimestamp();
+
+        // 如果标题为空，只使用域名和时间戳
+        if (!cleanTitle) {
+            return `${domain}_${timestamp}.html`;
+        }
+
+        return `${domain}_${cleanTitle}_${timestamp}.html`;
+    }
+    });
 
 // 监听来自背景脚本的消息
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
