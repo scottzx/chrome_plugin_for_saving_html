@@ -3,6 +3,13 @@
  * 处理插件的后台任务和事件监听
  */
 
+// 导入工具函数 - 在Service Worker中需要使用importScripts
+try {
+    importScripts('utils/utils-loader.js');
+} catch (error) {
+    console.error('导入工具函数失败:', error);
+}
+
 // Service Worker错误处理
 self.addEventListener('error', (event) => {
     console.error('Service Worker错误:', event.error);
@@ -26,6 +33,7 @@ chrome.runtime.onInstalled.addListener((details) => {
             }
 
             if (!result.settings) {
+                // 使用默认设置常量
                 const defaultSettings = {
                     saveImages: true,
                     saveCSS: true,
@@ -287,51 +295,14 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
  * 获取设置
  */
 async function getSettings() {
-    return new Promise((resolve, reject) => {
-        chrome.storage.local.get(['settings'], (result) => {
-            if (chrome.runtime.lastError) {
-                reject(new Error(chrome.runtime.lastError.message));
-            } else {
-                resolve(result.settings || {
-                    saveImages: true,
-                    saveCSS: true,
-                    saveJS: true,
-                    autoSave: false,
-                    showNotifications: true,
-                    askBeforeSave: true,
-                    saveLocation: 'default',
-                    customPath: '',
-                    filenameFormat: 'domain_title_timestamp',
-                    customFormat: ''
-                });
-            }
-        });
-    });
+    return await HtmlSaverUtils.getSettings();
 }
 
 /**
  * 更新设置
  */
 async function updateSettings(newSettings) {
-    return new Promise((resolve, reject) => {
-        chrome.storage.local.get(['settings'], (result) => {
-            if (chrome.runtime.lastError) {
-                reject(new Error(chrome.runtime.lastError.message));
-                return;
-            }
-
-            const currentSettings = result.settings || {};
-            const updatedSettings = { ...currentSettings, ...newSettings };
-
-            chrome.storage.local.set({ settings: updatedSettings }, () => {
-                if (chrome.runtime.lastError) {
-                    reject(new Error(chrome.runtime.lastError.message));
-                } else {
-                    resolve();
-                }
-            });
-        });
-    });
+    return await HtmlSaverUtils.updateSettings(newSettings);
 }
 
 
@@ -339,85 +310,28 @@ async function updateSettings(newSettings) {
  * 确保content script已注入
  */
 async function ensureContentScriptInjected(tabId) {
-    try {
-        // 尝试发送测试消息检查content script是否存在
-        await chrome.tabs.sendMessage(tabId, { action: 'ping' });
-        console.log('Content script已存在，标签页:', tabId);
-    } catch (error) {
-        console.log('Content script不存在，开始注入到标签页:', tabId);
-        // content script不存在，注入它
-        try {
-            await chrome.scripting.executeScript({
-                target: { tabId: tabId },
-                files: ['content.js']
-            });
-            console.log('Content script注入成功');
-
-            // 等待一小段时间让script初始化
-            await new Promise(resolve => setTimeout(resolve, 100));
-
-            // 验证注入是否成功
-            await chrome.tabs.sendMessage(tabId, { action: 'ping' });
-            console.log('Content script验证通过');
-        } catch (injectError) {
-            console.error('Content script注入失败:', injectError);
-            throw new Error(`无法注入内容脚本: ${injectError.message}`);
-        }
-    }
+    return await HtmlSaverUtils.ensureContentScriptInjected(tabId);
 }
 
 /**
  * 从URL中提取域名
  */
 function extractDomain(url) {
-    try {
-        const urlObj = new URL(url);
-        let hostname = urlObj.hostname;
-
-        // 移除 www. 前缀
-        if (hostname.startsWith('www.')) {
-            hostname = hostname.substring(4);
-        }
-
-        return hostname;
-    } catch (error) {
-        console.error('提取域名失败:', error);
-        return 'unknown';
-    }
+    return HtmlSaverUtils.extractDomain(url);
 }
 
 /**
  * 清理文件名，移除特殊字符
  */
 function cleanFilename(text) {
-    if (!text) return '';
-
-    return text
-        // 移除所有特殊字符，只保留字母、数字、中文字符和空格
-        .replace(/[^\w\u4e00-\u9fa5\s]/g, '')
-        // 将空格替换为下划线
-        .replace(/\s+/g, '_')
-        // 移除多余的下划线
-        .replace(/_+/g, '_')
-        // 移除开头和结尾的下划线
-        .replace(/^_+|_+$/g, '')
-        // 限制长度
-        .substring(0, 50);
+    return HtmlSaverUtils.cleanFilename(text);
 }
 
 /**
  * 生成时间戳
  */
 function generateTimestamp() {
-    const now = new Date();
-    const year = now.getFullYear();
-    const month = String(now.getMonth() + 1).padStart(2, '0');
-    const day = String(now.getDate()).padStart(2, '0');
-    const hours = String(now.getHours()).padStart(2, '0');
-    const minutes = String(now.getMinutes()).padStart(2, '0');
-    const seconds = String(now.getSeconds()).padStart(2, '0');
-
-    return `${year}${month}${day}_${hours}${minutes}${seconds}`;
+    return HtmlSaverUtils.generateTimestamp();
 }
 
 /**
@@ -429,155 +343,7 @@ async function generateAutoFilename(url, title, settings = null) {
         settings = await getSettings();
     }
 
-    const domain = extractDomain(url);
-    const cleanTitle = cleanFilename(title);
-    const timestamp = generateTimestamp();
-    const date = generateDate();
-    const time = generateTime();
-
-    let filename;
-
-    // 根据设置选择文件名格式
-    switch (settings.filenameFormat || 'domain_title_timestamp') {
-        case 'title_timestamp':
-            filename = cleanTitle ? `${cleanTitle}_${timestamp}.html` : `${domain}_${timestamp}.html`;
-            break;
-
-        case 'domain_timestamp':
-            filename = `${domain}_${timestamp}.html`;
-            break;
-
-        case 'title_only':
-            filename = cleanTitle ? `${cleanTitle}.html` : `${domain}.html`;
-            break;
-
-        case 'custom':
-            filename = generateCustomFilename(settings.customFormat, {
-                domain,
-                title: cleanTitle,
-                timestamp,
-                date,
-                time
-            });
-            break;
-
-        case 'domain_title_timestamp':
-        default:
-            filename = cleanTitle ? `${domain}_${cleanTitle}_${timestamp}.html` : `${domain}_${timestamp}.html`;
-            break;
-    }
-
-    // 构建完整的文件路径（包含时间目录结构）
-    const rootPath = settings.saveLocation === 'custom' ? settings.customPath : '';
-    filename = buildFullFilePath(rootPath, filename);
-
-    return filename;
-}
-
-/**
- * 生成自定义文件名
- */
-function generateCustomFilename(format, variables) {
-    let filename = format;
-
-    // 替换变量
-    Object.entries(variables).forEach(([key, value]) => {
-        const placeholder = `{${key}}`;
-        filename = filename.replace(new RegExp(placeholder, 'g'), value || '');
-    });
-
-    // 清理文件名
-    filename = sanitizeFilename(filename);
-
-    // 确保有.html扩展名
-    if (!filename.toLowerCase().endsWith('.html')) {
-        filename += '.html';
-    }
-
-    return filename;
-}
-
-/**
- * 生成日期字符串
- */
-function generateDate() {
-    const now = new Date();
-    const year = now.getFullYear();
-    const month = String(now.getMonth() + 1).padStart(2, '0');
-    const day = String(now.getDate()).padStart(2, '0');
-    return `${year}${month}${day}`;
-}
-
-/**
- * 生成时间字符串
- */
-function generateTime() {
-    const now = new Date();
-    const hours = String(now.getHours()).padStart(2, '0');
-    const minutes = String(now.getMinutes()).padStart(2, '0');
-    const seconds = String(now.getSeconds()).padStart(2, '0');
-    return `${hours}${minutes}${seconds}`;
-}
-
-/**
- * 生成时间目录路径
- */
-function generateTimeDirectoryPath() {
-    const now = new Date();
-    const year = now.getFullYear();
-    const month = String(now.getMonth() + 1).padStart(2, '0');
-    const day = String(now.getDate()).padStart(2, '0');
-
-    return `${year}-${month}/${year}-${month}-${day}`;
-}
-
-/**
- * 构建完整的文件路径
- */
-function buildFullFilePath(rootPath, filename) {
-    // 生成时间目录路径
-    const timePath = generateTimeDirectoryPath();
-
-    // 清理根路径
-    const cleanRootPath = rootPath ? sanitizePath(rootPath) : '';
-
-    // 构建完整路径
-    let fullPath = timePath; // 默认使用时间目录作为根
-
-    if (cleanRootPath) {
-        // 如果有自定义根路径，将其添加到时间目录前面
-        fullPath = `${cleanRootPath}/${timePath}`;
-    }
-
-    // 添加文件名
-    return `${fullPath}/${filename}`;
-}
-
-/**
- * 清理路径
- */
-function sanitizePath(path) {
-    if (!path) return '';
-
-    return path
-        .replace(/[<>:"|?*]/g, '_')
-        .replace(/\\/g, '/')
-        .replace(/\/+/g, '/')
-        .replace(/^\/+|\/+$/g, '')
-        .trim();
-}
-
-/**
- * 清理文件名
- */
-function sanitizeFilename(filename) {
-    if (!filename) return '';
-
-    return filename
-        .replace(/[\\/:*?"<>|]/g, '_')
-        .replace(/\s+/g, ' ')
-        .trim()
-        .substring(0, 100);
+    return await HtmlSaverUtils.generateAutoFilename(url, title, settings);
 }
 
 /**

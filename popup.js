@@ -451,86 +451,28 @@ document.addEventListener('DOMContentLoaded', function() {
      * 确保content script已注入
      */
     async function ensureContentScriptInjected(tabId) {
-        try {
-            // 尝试发送测试消息检查content script是否存在
-            updateDebugInfo('检查脚本', '发送ping消息检查content script');
-            await chrome.tabs.sendMessage(tabId, { action: 'ping' });
-            updateDebugInfo('脚本已存在', 'Content script已经注入');
-        } catch (error) {
-            // content script不存在，注入它
-            updateDebugInfo('注入脚本', `Content script不存在，正在注入到标签页 ${tabId}`);
-            try {
-                await chrome.scripting.executeScript({
-                    target: { tabId: tabId },
-                    files: ['content.js']
-                });
-                updateDebugInfo('注入成功', 'Content script注入成功');
-
-                // 等待一小段时间让script初始化
-                await new Promise(resolve => setTimeout(resolve, 100));
-
-                // 再次验证注入是否成功
-                await chrome.tabs.sendMessage(tabId, { action: 'ping' });
-                updateDebugInfo('验证成功', 'Content script验证通过');
-            } catch (injectError) {
-                updateDebugInfo('注入失败', `Content script注入失败: ${injectError.message}`);
-                throw new Error(`无法注入内容脚本: ${injectError.message}。可能是因为页面权限不足。`);
-            }
-        }
+        return await window.HtmlSaverUtils.ensureContentScriptInjected(tabId, updateDebugInfo);
     }
 
     /**
      * 从URL中提取域名
      */
     function extractDomain(url) {
-        try {
-            const urlObj = new URL(url);
-            let hostname = urlObj.hostname;
-
-            // 移除 www. 前缀
-            if (hostname.startsWith('www.')) {
-                hostname = hostname.substring(4);
-            }
-
-            return hostname;
-        } catch (error) {
-            console.error('提取域名失败:', error);
-            return 'unknown';
-        }
+        return window.HtmlSaverUtils.extractDomain(url);
     }
 
     /**
      * 清理文件名，移除特殊字符
      */
     function cleanFilename(text) {
-        if (!text) return '';
-
-        return text
-            // 移除所有特殊字符，只保留字母、数字、中文字符和空格
-            .replace(/[^\w\u4e00-\u9fa5\s\-]/g, '')
-            // 将连续空格替换为单个下划线
-            .replace(/\s+/g, '_')
-            // 移除多余的下划线
-            .replace(/_+/g, '_')
-            // 移除开头和结尾的下划线
-            .replace(/^_+|_+$/g, '')
-            // 限制长度（在外部进行截断，这里保持较大值）
-            .substring(0, 100);
+        return window.HtmlSaverUtils.cleanFilename(text);
     }
 
     /**
      * 生成时间戳
      */
     function generateTimestamp() {
-        const now = new Date();
-        const year = now.getFullYear();
-        const month = String(now.getMonth() + 1).padStart(2, '0');
-        const day = String(now.getDate()).padStart(2, '0');
-        const hours = String(now.getHours()).padStart(2, '0');
-        const minutes = String(now.getMinutes()).padStart(2, '0');
-        const seconds = String(now.getSeconds()).padStart(2, '0');
-
-        return `${year}${month}${day}_${hours}${minutes}${seconds}`;
+        return window.HtmlSaverUtils.generateTimestamp();
     }
 
     /**
@@ -553,47 +495,7 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         }
 
-        const domain = extractDomain(url);
-        const cleanTitle = cleanFilename(title);
-        const timestamp = generateTimestamp();
-        const date = generateDate();
-        const time = generateTime();
-
-        let filename;
-
-        // 根据设置选择文件名格式
-        switch (settings.filenameFormat || 'domain_title_timestamp') {
-            case 'title_timestamp':
-                filename = cleanTitle ? `${cleanTitle}_${timestamp}.html` : `${domain}_${timestamp}.html`;
-                break;
-
-            case 'domain_timestamp':
-                filename = `${domain}_${timestamp}.html`;
-                break;
-
-            case 'title_only':
-                filename = cleanTitle ? `${cleanTitle}.html` : `${domain}.html`;
-                break;
-
-            case 'custom':
-                filename = generateCustomFilename(settings.customFormat, {
-                    domain,
-                    title: cleanTitle,
-                    timestamp,
-                    date,
-                    time
-                });
-                break;
-
-            case 'domain_title_timestamp':
-            default:
-                filename = cleanTitle ? `${domain}_${cleanTitle}_${timestamp}.html` : `${domain}_${timestamp}.html`;
-                break;
-        }
-
-        // 构建完整的文件路径（包含时间目录结构）
-        const rootPath = settings.saveLocation === 'custom' ? settings.customPath : '';
-        filename = buildFullFilePath(rootPath, filename);
+        const filename = await window.HtmlSaverUtils.generateAutoFilename(url, title, settings);
 
         // 限制文件名总长度（仅文件名部分，不包括路径）
         const maxLength = 60;
@@ -617,114 +519,18 @@ document.addEventListener('DOMContentLoaded', function() {
      * 获取popup设置
      */
     async function getPopupSettings() {
-        return new Promise((resolve, reject) => {
-            chrome.storage.local.get(['settings'], (result) => {
-                if (chrome.runtime.lastError) {
-                    reject(new Error(chrome.runtime.lastError.message));
-                } else {
-                    resolve(result.settings || {
-                        saveLocation: 'default',
-                        customPath: '',
-                        filenameFormat: 'domain_title_timestamp',
-                        customFormat: ''
-                    });
-                }
-            });
-        });
+        return await window.HtmlSaverUtils.getSettings();
     }
 
     /**
      * 生成自定义文件名
      */
     function generateCustomFilename(format, variables) {
-        let filename = format;
-
-        // 替换变量
-        Object.entries(variables).forEach(([key, value]) => {
-            const placeholder = `{${key}}`;
-            filename = filename.replace(new RegExp(placeholder, 'g'), value || '');
-        });
-
-        // 清理文件名
-        filename = sanitizeFilename(filename);
-
-        // 确保有.html扩展名
-        if (!filename.toLowerCase().endsWith('.html')) {
-            filename += '.html';
-        }
-
-        return filename;
+        return window.HtmlSaverUtils.generateCustomFilename(format, variables);
     }
 
-    /**
-     * 生成日期字符串
-     */
-    function generateDate() {
-        const now = new Date();
-        const year = now.getFullYear();
-        const month = String(now.getMonth() + 1).padStart(2, '0');
-        const day = String(now.getDate()).padStart(2, '0');
-        return `${year}${month}${day}`;
-    }
-
-    /**
-     * 生成时间字符串
-     */
-    function generateTime() {
-        const now = new Date();
-        const hours = String(now.getHours()).padStart(2, '0');
-        const minutes = String(now.getMinutes()).padStart(2, '0');
-        const seconds = String(now.getSeconds()).padStart(2, '0');
-        return `${hours}${minutes}${seconds}`;
-    }
-
-    /**
-     * 生成时间目录路径
-     */
-    function generateTimeDirectoryPath() {
-        const now = new Date();
-        const year = now.getFullYear();
-        const month = String(now.getMonth() + 1).padStart(2, '0');
-        const day = String(now.getDate()).padStart(2, '0');
-
-        return `${year}-${month}/${year}-${month}-${day}`;
-    }
-
-    /**
-     * 构建完整的文件路径
-     */
-    function buildFullFilePath(rootPath, filename) {
-        // 生成时间目录路径
-        const timePath = generateTimeDirectoryPath();
-
-        // 清理根路径
-        const cleanRootPath = rootPath ? sanitizePath(rootPath) : '';
-
-        // 构建完整路径
-        let fullPath = timePath; // 默认使用时间目录作为根
-
-        if (cleanRootPath) {
-            // 如果有自定义根路径，将其添加到时间目录前面
-            fullPath = `${cleanRootPath}/${timePath}`;
-        }
-
-        // 添加文件名
-        return `${fullPath}/${filename}`;
-    }
-
-    /**
-     * 清理路径
-     */
-    function sanitizePath(path) {
-        if (!path) return '';
-
-        return path
-            .replace(/[<>:"|?*]/g, '_')
-            .replace(/\\/g, '/')
-            .replace(/\/+/g, '/')
-            .replace(/^\/+|\/+$/g, '')
-            .trim();
-    }
+      // 注意：generateDate, generateTime, generateTimeDirectoryPath, buildFullFilePath, sanitizePath
+    // 现在都通过 window.HtmlSaverUtils 提供
 
     /**
      * 执行下载操作
@@ -790,56 +596,7 @@ document.addEventListener('DOMContentLoaded', function() {
      * 监控下载状态
      */
     function monitorDownload(downloadId, timeout = 10000) {
-        return new Promise((resolve) => {
-            let completed = false;
-            const startTime = Date.now();
-
-            const checkStatus = () => {
-                if (completed) return;
-
-                chrome.downloads.search({ id: downloadId }, (results) => {
-                    if (chrome.runtime.lastError) {
-                        updateDebugInfo('查询错误', chrome.runtime.lastError.message);
-                        completed = true;
-                        resolve(false);
-                        return;
-                    }
-
-                    if (results && results.length > 0) {
-                        const download = results[0];
-                        const downloadMethod = download.byExtensionId ? '直接下载' : '用户下载';
-                        updateDebugInfo('下载状态', `${downloadMethod} - 状态: ${download.state}, 大小: ${download.fileSize || 0} 字节`);
-
-                        if (download.state === 'complete') {
-                            updateDebugInfo('✅ 下载完成', `${downloadMethod} - 文件路径: ${download.filename || '未知'}`);
-                            completed = true;
-                            resolve(true);
-                            return;
-                        } else if (download.state === 'interrupted') {
-                            updateDebugInfo('❌ 下载中断', `${downloadMethod} - 错误: ${download.error || '未知错误'}`);
-                            completed = true;
-                            resolve(false);
-                            return;
-                        }
-                    }
-
-                    // 检查超时
-                    if (Date.now() - startTime > timeout) {
-                        updateDebugInfo('⏰ 下载超时', `超过 ${timeout/1000} 秒未完成`);
-                        updateDebugInfo('建议', '可能的原因：文件过大、网络问题或Chrome设置');
-                        completed = true;
-                        resolve(false);
-                        return;
-                    }
-
-                    // 继续检查
-                    setTimeout(checkStatus, 1000);
-                });
-            };
-
-            // 开始检查
-            setTimeout(checkStatus, 500);
-        });
+        return window.HtmlSaverUtils.monitorDownload(downloadId, timeout, updateDebugInfo);
     }
 
     /**

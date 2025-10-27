@@ -2,6 +2,9 @@
  * 内容脚本 - 获取和处理页面HTML内容
  */
 
+// 导入DOM工具函数
+// 注意：在content script中，utils-loader.js已经通过manifest.json加载
+
 // 监听来自popup的消息
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     // 响应ping消息
@@ -12,7 +15,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
     if (message.action === 'getPageHTML') {
         try {
-            const html = processPageHTML(message.options);
+            // 使用工具函数处理页面HTML
+            const html = processPageHTMLWithUtils(message.options);
             sendResponse({
                 success: true,
                 html: html,
@@ -31,7 +35,22 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 });
 
 /**
- * 处理页面HTML
+ * 使用工具函数处理页面HTML
+ * @param {Object} options - 处理选项
+ * @returns {string} 处理后的HTML
+ */
+function processPageHTMLWithUtils(options = {}) {
+    // 如果工具函数可用，使用工具函数
+    if (window.HtmlSaverUtils && window.HtmlSaverUtils.processPageHTML) {
+        return window.HtmlSaverUtils.processPageHTML(options);
+    }
+
+    // 否则回退到原始实现
+    return processPageHTML(options);
+}
+
+/**
+ * 处理页面HTML（原始实现，作为备用）
  * @param {Object} options - 处理选项
  * @returns {string} 处理后的HTML
  */

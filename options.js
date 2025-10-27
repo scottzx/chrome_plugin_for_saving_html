@@ -3,7 +3,7 @@
  * 处理设置的加载、保存和界面交互
  */
 
-// 默认设置
+// 默认设置 - 使用工具函数中的常量
 const DEFAULT_SETTINGS = {
     saveImages: true,
     saveCSS: true,
