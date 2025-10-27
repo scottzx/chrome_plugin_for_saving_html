@@ -3,30 +3,53 @@
  * 处理插件的后台任务和事件监听
  */
 
+// Service Worker错误处理
+self.addEventListener('error', (event) => {
+    console.error('Service Worker错误:', event.error);
+});
+
+// 未捕获的Promise拒绝
+self.addEventListener('unhandledrejection', (event) => {
+    console.error('未处理的Promise拒绝:', event.reason);
+});
+
 // 插件安装时的事件
 chrome.runtime.onInstalled.addListener((details) => {
     console.log('HTML页面保存器已安装:', details);
 
-    // 设置默认配置
-    chrome.storage.local.get(['settings'], (result) => {
-        if (!result.settings) {
-            const defaultSettings = {
-                saveImages: true,
-                saveCSS: true,
-                saveJS: true,
-                autoSave: false,
-                showNotifications: true,
-                defaultFilename: 'title'
-            };
+    try {
+        // 设置默认配置
+        chrome.storage.local.get(['settings'], (result) => {
+            if (chrome.runtime.lastError) {
+                console.error('获取设置失败:', chrome.runtime.lastError);
+                return;
+            }
 
-            chrome.storage.local.set({ settings: defaultSettings }, () => {
-                console.log('默认设置已保存');
-            });
-        }
-    });
+            if (!result.settings) {
+                const defaultSettings = {
+                    saveImages: true,
+                    saveCSS: true,
+                    saveJS: true,
+                    autoSave: false,
+                    showNotifications: true,
+                    defaultFilename: 'title'
+                };
 
-    // 创建右键菜单
-    createContextMenus();
+                chrome.storage.local.set({ settings: defaultSettings }, () => {
+                    if (chrome.runtime.lastError) {
+                        console.error('保存默认设置失败:', chrome.runtime.lastError);
+                    } else {
+                        console.log('默认设置已保存');
+                    }
+                });
+            }
+        });
+
+        // 创建右键菜单
+        createContextMenus();
+    } catch (error) {
+        console.error('插件安装过程中出错:', error);
+    }
 });
 
 /**
@@ -91,11 +114,20 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
  * 通过右键菜单保存页面
  */
 async function savePageFromContextMenu(tab) {
+    console.log('右键菜单保存开始:', tab.url);
+
     try {
+        // 检查页面URL是否有效
+        if (!tab.url || tab.url.startsWith('chrome://')) {
+            throw new Error('无法保存此类型的页面');
+        }
+
         // 确保content script已注入
+        console.log('注入content script到标签页:', tab.id);
         await ensureContentScriptInjected(tab.id);
 
         // 发送消息到内容脚本
+        console.log('发送getPageHTML请求');
         const response = await chrome.tabs.sendMessage(tab.id, {
             action: 'getPageHTML',
             options: await getSettings()
@@ -105,19 +137,55 @@ async function savePageFromContextMenu(tab) {
             throw response.error || new Error('获取页面内容失败');
         }
 
+        // 检查HTML内容
+        if (!response.html || response.html.length === 0) {
+            throw new Error('页面内容为空');
+        }
+
+        // 检查内容大小
+        if (response.html.length > 50 * 1024 * 1024) {
+            throw new Error('页面内容过大，无法保存');
+        }
+
         // 生成自动文件名
         const fullFilename = generateAutoFilename(response.url, response.title);
+        console.log('生成文件名:', fullFilename);
 
         // 下载文件
-        await chrome.downloads.download({
+        console.log('开始下载文件');
+        const downloadId = await chrome.downloads.download({
             url: 'data:text/html;charset=utf-8,' + encodeURIComponent(response.html),
             filename: fullFilename,
             saveAs: true
         });
 
-        console.log('保存成功:', `页面 "${response.title}" 已保存`);
+        console.log('下载ID:', downloadId);
+        console.log('保存成功:', `页面 "${response.title}" 已保存为 ${fullFilename}`);
+
+        // 监听下载状态
+        setTimeout(() => {
+            chrome.downloads.search({ id: downloadId }, (results) => {
+                if (results && results.length > 0) {
+                    const download = results[0];
+                    console.log('下载详情:', {
+                        id: download.id,
+                        filename: download.filename,
+                        state: download.state,
+                        fileSize: download.fileSize,
+                        endTime: download.endTime,
+                        error: download.error
+                    });
+                }
+            });
+        }, 1000);
     } catch (error) {
-        console.error('保存页面失败:', error);
+        console.error('右键菜单保存页面失败:', error);
+        console.error('详细信息:', {
+            tabId: tab.id,
+            url: tab.url,
+            title: tab.title,
+            error: error.message
+        });
     }
 }
 
@@ -265,15 +333,27 @@ async function ensureContentScriptInjected(tabId) {
     try {
         // 尝试发送测试消息检查content script是否存在
         await chrome.tabs.sendMessage(tabId, { action: 'ping' });
+        console.log('Content script已存在，标签页:', tabId);
     } catch (error) {
+        console.log('Content script不存在，开始注入到标签页:', tabId);
         // content script不存在，注入它
-        await chrome.scripting.executeScript({
-            target: { tabId: tabId },
-            files: ['content.js']
-        });
+        try {
+            await chrome.scripting.executeScript({
+                target: { tabId: tabId },
+                files: ['content.js']
+            });
+            console.log('Content script注入成功');
 
-        // 等待一小段时间让script初始化
-        await new Promise(resolve => setTimeout(resolve, 100));
+            // 等待一小段时间让script初始化
+            await new Promise(resolve => setTimeout(resolve, 100));
+
+            // 验证注入是否成功
+            await chrome.tabs.sendMessage(tabId, { action: 'ping' });
+            console.log('Content script验证通过');
+        } catch (injectError) {
+            console.error('Content script注入失败:', injectError);
+            throw new Error(`无法注入内容脚本: ${injectError.message}`);
+        }
     }
 }
 
@@ -369,6 +449,16 @@ chrome.downloads.onChanged.addListener((downloadDelta) => {
         console.log('文件下载完成:', downloadDelta);
     }
 });
+
+// Service Worker保活机制
+setInterval(() => {
+    // 每30秒检查一次Service Worker状态
+    chrome.runtime.getContexts?.().then?.(contexts => {
+        console.log('Service Worker保活检查:', contexts?.length || 0, 'contexts');
+    }).catch(() => {
+        // 忽略getContexts错误，某些Chrome版本不支持
+    });
+}, 30000);
 
 /**
  * 监听标签页更新事件

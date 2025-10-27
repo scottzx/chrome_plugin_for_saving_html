@@ -65,10 +65,36 @@
             </div>
         </div>
 
+        <div class="debug-toggle">
+            <button id="toggleDebug" class="debug-button">显示调试信息</button>
+        </div>
+
         <div class="footer">
             <div class="shortcuts">
                 <span>快捷键：</span>
                 <kbd>Ctrl+S</kbd>
+            </div>
+        </div>
+
+        <div id="debugSection" class="debug-section" style="display: none;">
+            <h3>🔧 调试信息</h3>
+            <div class="debug-controls">
+                <button id="clearDebug" class="debug-clear-button">清空日志</button>
+                <button id="testSave" class="debug-test-button">测试保存</button>
+                <button id="checkPerms" class="debug-check-button">检查权限</button>
+            </div>
+            <div id="permissionStatus" class="permission-status" style="display: none;">
+                <div class="permission-loading">正在检查权限...</div>
+            </div>
+            <textarea id="debugInfo" class="debug-textarea" readonly placeholder="调试信息将显示在这里..."></textarea>
+            <div class="debug-help">
+                <h4>💡 使用提示：</h4>
+                <ul>
+                    <li>如果保存失败，请查看上方的详细错误信息</li>
+                    <li>file://本地文件需要允许访问文件权限</li>
+                    <li>Chrome内部页面（chrome://）无法保存</li>
+                    <li>如果遇到问题，请尝试刷新页面后重试</li>
+                </ul>
             </div>
         </div>
     </div>

@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HTML保存器调试测试页面</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .container {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            margin: 20px 0;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 3px solid #4285f4;
+        }
+
+        .header h1 {
+            color: #4285f4;
+            margin: 0 0 10px 0;
+            font-size: 2.5em;
+        }
+
+        .test-section {
+            margin: 30px 0;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            border-left: 5px solid #4285f4;
+        }
+
+        .test-section h3 {
+            color: #4285f4;
+            margin-top: 0;
+        }
+
+        .test-case {
+            background: white;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 8px;
+            border: 1px solid #e1e5e9;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .status {
+            padding: 10px 15px;
+            border-radius: 6px;
+            margin: 10px 0;
+            font-weight: 500;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .status.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        .button {
+            background: #4285f4;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 5px;
+            transition: background 0.2s ease;
+        }
+
+        .button:hover {
+            background: #1a73e8;
+        }
+
+        .button.secondary {
+            background: #6c757d;
+        }
+
+        .button.secondary:hover {
+            background: #5a6268;
+        }
+
+        .code-block {
+            background: #f1f3f4;
+            border: 1px solid #dadce0;
+            border-radius: 6px;
+            padding: 15px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            overflow-x: auto;
+            margin: 10px 0;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        .info-box {
+            background: #e3f2fd;
+            border: 1px solid #2196f3;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+
+        .info-box h4 {
+            margin-top: 0;
+            color: #1976d2;
+        }
+
+        #testResults {
+            margin-top: 20px;
+            padding: 20px;
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .debug-info {
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+            white-space: pre-wrap;
+        }
+
+        /* 复杂内容用于测试 */
+        .complex-content {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        .complex-item {
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            flex: 1;
+            min-width: 200px;
+            text-align: center;
+        }
+
+        .test-image {
+            width: 100%;
+            max-width: 300px;
+            height: 200px;
+            object-fit: cover;
+            border-radius: 8px;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔧 HTML保存器调试测试页面</h1>
+            <p>用于测试和调试HTML页面保存器的各种功能</p>
+        </div>
+
+        <div class="info-box">
+            <h4>📋 测试说明</h4>
+            <p>这个页面用于测试Chrome插件的各种保存场景，包括：</p>
+            <ul>
+                <li>基本的页面保存功能</li>
+                <li>特殊字符处理</li>
+                <li>大文件保存</li>
+                <li>复杂CSS和JavaScript</li>
+                <li>图片和媒体内容</li>
+            </ul>
+        </div>
+
+        <div class="test-section">
+            <h3>1. 基本信息测试</h3>
+            <div class="test-case">
+                <h4>页面信息</h4>
+                <p><strong>URL:</strong> <span id="currentUrl"></span></p>
+                <p><strong>标题:</strong> <span id="currentTitle"></span></p>
+                <p><strong>域名:</strong> <span id="currentDomain"></span></p>
+                <p><strong>协议:</strong> <span id="currentProtocol"></span></p>
+                <button class="button" onclick="updatePageInfo()">更新信息</button>
+            </div>
+        </div>
+
+        <div class="test-section">
+            <h3>2. 特殊字符测试</h3>
+            <div class="test-case">
+                <h4>文件名中的特殊字符处理</h4>
+                <p>这个页面标题包含特殊字符：Test@#$%^&*()_+-={}[]|\\:;"'<>?,./</p>
+                <p>中文字符测试：这是一个包含中文的标题，还有特殊符号！@#￥%……&*（）</p>
+                <div class="code-block">
+                    预期文件名格式：localhost_Test_filename_with_special_chars_20241027_143025.html
+                </div>
+            </div>
+        </div>
+
+        <div class="test-section">
+            <h3>3. 复杂内容测试</h3>
+            <div class="test-case">
+                <h4>复杂的CSS样式</h4>
+                <div class="complex-content">
+                    <div class="complex-item">
+                        <h5>渐变背景</h5>
+                        <p>这个元素使用CSS渐变</p>
+                    </div>
+                    <div class="complex-item">
+                        <h5>弹性布局</h5>
+                        <p>Flexbox布局测试</p>
+                    </div>
+                    <div class="complex-item">
+                        <h5>圆角边框</h5>
+                        <p>Border-radius测试</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="test-case">
+                <h4>JavaScript动态内容</h4>
+                <div id="dynamicContent">
+                    <p>静态内容：这是原始的页面内容</p>
+                </div>
+                <button class="button" onclick="addDynamicContent()">添加动态内容</button>
+                <button class="button secondary" onclick="clearDynamicContent()">清空动态内容</button>
+            </div>
+
+            <div class="test-case">
+                <h4>图片内容</h4>
+                <img src="https://picsum.photos/seed/debug123/300/200.jpg" alt="测试图片" class="test-image">
+                <p>上面是一张来自Picsum的测试图片，用于验证图片保存功能</p>
+            </div>
+        </div>
+
+        <div class="test-section">
+            <h3>4. 插件测试</h3>
+            <div class="test-case">
+                <h4>测试保存功能</h4>
+                <p>点击下面的按钮测试插件的各种功能：</p>
+                <button class="button" onclick="testPluginSave()">🚀 测试保存功能</button>
+                <button class="button secondary" onclick="showDebugInfo()">📊 显示调试信息</button>
+                <button class="button secondary" onclick="generateTestContent()">📝 生成测试内容</button>
+            </div>
+
+            <div class="test-case">
+                <h4>测试结果</h4>
+                <div id="testResults" style="display: none;">
+                    <h5>测试正在进行中...</h5>
+                    <div id="testLog" class="debug-info"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="test-section">
+            <h3>5. 故障排除指南</h3>
+            <div class="info-box">
+                <h4>如果保存失败，请检查：</h4>
+                <ol>
+                    <li><strong>权限问题</strong>：确保插件有必要的权限</li>
+                    <li><strong>页面类型</strong>：Chrome内部页面（chrome://）无法保存</li>
+                    <li><strong>本地文件</strong>：file://协议需要特殊权限</li>
+                    <li><strong>内容脚本</strong>：检查是否成功注入content script</li>
+                    <li><strong>下载设置</strong>：检查Chrome的下载设置</li>
+                </ol>
+            </div>
+
+            <div class="info-box">
+                <h4>调试步骤：</h4>
+                <ol>
+                    <li>打开插件弹窗</li>
+                    <li>点击"显示调试信息"</li>
+                    <li>尝试保存页面</li>
+                    <li>查看详细的错误信息</li>
+                    <li>使用"测试保存"功能验证基础功能</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 页面信息更新
+        function updatePageInfo() {
+            document.getElementById('currentUrl').textContent = window.location.href;
+            document.getElementById('currentTitle').textContent = document.title;
+            document.getElementById('currentDomain').textContent = window.location.hostname;
+            document.getElementById('currentProtocol').textContent = window.location.protocol;
+        }
+
+        // 动态内容管理
+        let dynamicCounter = 0;
+        function addDynamicContent() {
+            dynamicCounter++;
+            const container = document.getElementById('dynamicContent');
+            const newDiv = document.createElement('div');
+            newDiv.style.cssText = 'background: #e8f5e8; padding: 10px; margin: 5px 0; border-radius: 4px; border-left: 4px solid #28a745;';
+            newDiv.innerHTML = `
+                <strong>动态内容 #${dynamicCounter}</strong>
+                <p>这是通过JavaScript动态添加的内容，生成时间：${new Date().toLocaleString()}</p>
+                <p>随机数：${Math.random()}</p>
+            `;
+            container.appendChild(newDiv);
+        }
+
+        function clearDynamicContent() {
+            document.getElementById('dynamicContent').innerHTML = '<p>静态内容：这是原始的页面内容</p>';
+            dynamicCounter = 0;
+        }
+
+        // 测试插件功能
+        async function testPluginSave() {
+            const resultsDiv = document.getElementById('testResults');
+            const testLog = document.getElementById('testLog');
+
+            resultsDiv.style.display = 'block';
+            testLog.textContent = '开始测试插件功能...\n';
+
+            try {
+                // 检查Chrome扩展API是否可用
+                if (typeof chrome !== 'undefined' && chrome.runtime) {
+                    testLog.textContent += '✅ Chrome扩展API可用\n';
+
+                    // 尝试向content script发送消息
+                    if (chrome.runtime.id) {
+                        testLog.textContent += '✅ 插件ID: ' + chrome.runtime.id + '\n';
+                        testLog.textContent += '⏳ 等待用户操作...\n';
+                        testLog.textContent += '请在浏览器中点击插件图标进行测试\n';
+                    } else {
+                        testLog.textContent += '❌ 插件未正确加载\n';
+                    }
+                } else {
+                    testLog.textContent += '❌ Chrome扩展API不可用\n';
+                    testLog.textContent += 'ℹ️ 这个页面需要通过Chrome扩展打开才能测试完整功能\n';
+                }
+
+                // 测试文件名生成
+                testLog.textContent += '\n📝 测试文件名生成:\n';
+                const filename = generateTestFilename();
+                testLog.textContent += `生成文件名: ${filename}\n`;
+
+            } catch (error) {
+                testLog.textContent += `❌ 测试失败: ${error.message}\n`;
+            }
+        }
+
+        // 显示调试信息
+        function showDebugInfo() {
+            const info = {
+                url: window.location.href,
+                title: document.title,
+                userAgent: navigator.userAgent,
+                language: navigator.language,
+                cookieEnabled: navigator.cookieEnabled,
+                onLine: navigator.onLine,
+                platform: navigator.platform,
+                screen: `${screen.width}x${screen.height}`,
+                timestamp: new Date().toISOString()
+            };
+
+            const debugText = Object.entries(info)
+                .map(([key, value]) => `${key}: ${value}`)
+                .join('\n');
+
+            alert('调试信息：\n\n' + debugText);
+        }
+
+        // 生成测试内容
+        function generateTestContent() {
+            const testHtml = `
+                <div style="background: linear-gradient(45deg, #ff9a9e, #fecfef); padding: 20px; margin: 10px 0; border-radius: 10px;">
+                    <h3>🎨 动生成的测试内容</h3>
+                    <p>生成时间: ${new Date().toLocaleString()}</p>
+                    <p>随机颜色: #${Math.floor(Math.random()*16777215).toString(16)}</p>
+                    <p>随机数字: ${Math.floor(Math.random() * 1000)}</p>
+                </div>
+            `;
+
+            const container = document.createElement('div');
+            container.innerHTML = testHtml;
+            document.body.appendChild(container);
+        }
+
+        // 测试文件名生成
+        function generateTestFilename() {
+            const url = window.location.href;
+            const title = document.title;
+            const domain = new URL(url).hostname.replace('www.', '');
+            const cleanTitle = title.replace(/[^\w\u4e00-\u9fa5\s]/g, '').replace(/\s+/g, '_').substring(0, 50);
+            const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+
+            return `${domain}_${cleanTitle}_${timestamp}.html`;
+        }
+
+        // 页面加载时初始化
+        window.onload = function() {
+            updatePageInfo();
+
+            // 添加一些初始动态内容
+            setTimeout(() => {
+                addDynamicContent();
+                console.log('调试测试页面已加载');
+                console.log('页面URL:', window.location.href);
+                console.log('页面标题:', document.title);
+            }, 1000);
+        };
+
+        // 监听来自插件的消息
+        window.addEventListener('message', function(event) {
+            if (event.data && event.data.source === 'chrome-extension') {
+                console.log('收到插件消息:', event.data);
+            }
+        });
+    </script>
+</body>
+</html>
